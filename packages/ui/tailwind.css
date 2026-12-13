@@ -202,11 +202,60 @@
   /* RTL drawer motion: placement="left" rests the panel on the physical
      right (start edge in RTL) via justify-start, but the library's
      enter/exit translate is physical (-100% = toward screen left), so the
-     slide sweeps across the viewport. Mirror it: the panel must slide
-     out from behind the start edge (+100% = from the right). */
-  [dir="rtl"] .drawer__content--left[data-entering="true"] .drawer__dialog,
+     slide sweeps across the viewport. Mirror it from behind the start
+     edge (+100% = from the right) with ONE keyframe animation on the
+     dialog. A static translate during [data-entering] does not work: it
+     transitions 0 -> 100% on entry and back when the state clears, so the
+     panel visibly slides twice (measured live: across the viewport, then
+     back into place). The wrapper's own enter animation is the same
+     physical slide, so it is switched off in RTL and the dialog keyframes
+     carry the motion alone; transition: none keeps attribute flips from
+     starting a competing transition.
+     The enter animation is keyed on the dialog's mount, not on
+     [data-entering]: React Aria only sets that attribute while it waits
+     for a wrapper animation it can observe, which this build never emits
+     (probed: attribute never appears, dialog mounts straight at rest), so
+     an entering-keyed animation simply never runs. The dialog remounts on
+     every open, which makes mount a reliable enter trigger; the exit
+     keeps the [data-exiting] hook, which React Aria sets reliably. */
+  [dir="rtl"] .drawer__content--left[data-entering="true"],
+  [dir="rtl"] .drawer__content--left[data-exiting="true"] {
+    animation: none;
+  }
+
+  [dir="rtl"] .drawer__content--left .drawer__dialog {
+    animation: drawer-rtl-enter-left var(--drawer-enter-duration, 0.25s)
+      var(--drawer-enter-ease, cubic-bezier(0.32, 0.72, 0, 1)) both;
+    transition: none;
+  }
+
   [dir="rtl"] .drawer__content--left[data-exiting="true"] .drawer__dialog {
-    translate: 100% 0;
+    animation: drawer-rtl-exit-left var(--drawer-exit-duration, 0.2s)
+      var(--drawer-exit-ease, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  }
+
+  @keyframes drawer-rtl-enter-left {
+    from {
+      translate: 100% 0;
+    }
+    to {
+      translate: 0 0;
+    }
+  }
+
+  @keyframes drawer-rtl-exit-left {
+    from {
+      translate: 0 0;
+    }
+    to {
+      translate: 100% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [dir="rtl"] .drawer__content--left .drawer__dialog {
+      animation: none;
+    }
   }
 }
 
