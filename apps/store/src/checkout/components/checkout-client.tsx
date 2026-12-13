@@ -358,10 +358,15 @@ export default function CheckoutClient({
     <div className="checkout-mobile-surface mx-auto max-w-6xl px-4 py-8 sm:py-10">
       <PageHeader title="تسویه حساب" description="آدرس، روش ارسال و پرداخت را مرور کنید؛ مبلغ نهایی پیش از ثبت سفارش نمایش داده می‌شود." />
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+      {/* grid-cols-1 below lg is load-bearing, not decorative: without an
+          explicit template the implicit auto column sizes to the items'
+          max-content (unwrapped text lines) — measured 413px wide in a
+          390px viewport, pushing the whole form off the left edge on
+          mobile. minmax(0,1fr) caps the track at the container. */}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
           <CheckoutSection step="۱" title="آدرس گیرنده" description="اطلاعات باید دقیقاً با نشانی تحویل مطابقت داشته باشد.">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label="نام" htmlFor="first-name" error={serverFieldErrors.recipientName} errorId="recipient-name-error">
                 <input
                   id="first-name"
@@ -513,7 +518,7 @@ export default function CheckoutClient({
           </CheckoutSection>
 
           <CheckoutSection step="۳" title="روش پرداخت" description="یکی از روش‌های فعال فروشگاه را انتخاب کنید.">
-            <div className="grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="روش پرداخت">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2" role="radiogroup" aria-label="روش پرداخت">
               {paymentMethods.map((method) => {
                 const active = paymentMethod === method.id;
                 return (
