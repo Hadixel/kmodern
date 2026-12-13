@@ -1,8 +1,12 @@
 // Idempotently swap the homepage manufacturer strip for the best-sellers
-// strip, add the special-offers section, and (dev only) seed demo automatic
-// discounts so the section has something to render. Run:
+// strip and add the special-offers section. Run:
 //   pnpm --filter @kmodern/api db:home-deals
-//   pnpm --filter @kmodern/api db:home-deals -- --drop-demo
+//
+// This script used to also seed a demo automatic discount so the offers
+// section had something to render. A page-content script creating fake shop
+// data was the wrong home for that: creating the demo discount is removed
+// here, and deleting any row it already created is clean-demo-data.ts's job
+// (`pnpm db:clean-demo`), the one place purges live.
 import "dotenv/config";
 import { componentSchemas, pageBlocksSchema } from "@kmodern/contracts";
 import { db } from "../src/prisma/index.js";
@@ -14,8 +18,6 @@ type PageBlock = {
   props?: Record<string, unknown>;
   [key: string]: unknown;
 };
-
-const DEMO_DAYS = 7;
 
 // The ink band shows kitchen-equipment brands, not products. Four is the strip
 // length the owner asked for; these are the four flagships of the sourced
@@ -55,29 +57,9 @@ function insertAfterHero(blocks: PageBlock[], block: PageBlock): PageBlock[] {
   return [...blocks.slice(0, at + 1), block, ...blocks.slice(at + 1)];
 }
 
-/**
- * The identity of the discount this script owns.
- *
- * A shopper never types it — it is `AUTOMATIC`, so checkout applies it without being asked — and it
- * exists so the script can find its own row on a second run and so `--drop-demo` deletes that row and
- * nothing else.
- */
-const DEMO_DISCOUNT_CODE = "seed:home-deals-demo";
-
 async function main() {
   const prisma = db();
-  const dropDemo = process.argv.includes("--drop-demo");
   try {
-    if (dropDemo) {
-      // Scoped to this script's own discount, by its code. The old predicate was "anything that
-      // started in the last day and has not ended" — which also matched a real promotion an operator
-      // had entered yesterday, and deleted it.
-      const { count } = await prisma.discount.deleteMany({
-        where: { code: DEMO_DISCOUNT_CODE },
-      });
-      console.log(`removed ${count} demo discount(s)`);
-    }
-
     const page = await prisma.page.findUnique({
       where: { slug: "home" },
       select: { publishedBlocks: true, draftBlocks: true },
@@ -145,61 +127,6 @@ async function main() {
       },
     });
     console.log("home updated: brand rail + تخفیف ویژه section");
-
-    if (!dropDemo) {
-      const products = await prisma.product.findMany({
-        where: { status: "PUBLISHED" },
-        select: { id: true },
-        orderBy: { createdAt: "desc" },
-        take: 4,
-      });
-      if (products.length > 0) {
-        const endsAt = new Date(Date.now() + DEMO_DAYS * 86_400_000);
-        // Keyed by a fixed code rather than `create`d, because this script is meant to be re-run and
-        // `create` is not. Two runs meant two live 15%-off discounts over the same four products: the
-        // checkout resolves overlapping automatic discounts to the best offer, so the second one
-        // changed no price and no total — it just sat there, and the Nth run left N of them, and
-        // `--drop-demo` had to delete all N to get back to one.
-        // `code` marks the discount as script-owned without changing what checkout does with it: it is
-        // `AUTOMATIC`, so a shopper never types it and `applyDiscounts` never matches on it.
-        //
-        // `findFirst` then write, rather than `upsert`, because `Discount.code` carries an index but
-        // no unique constraint — so it is not a usable `where` for one. The write is not atomic, and
-        // for a script one operator runs by hand that is the right trade: the alternative was
-        // `create`, which was not atomic either and also produced a second row.
-        const data = {
-          productIds: products.map((p) => p.id),
-          categoryIds: [] as string[],
-          collectionIds: [] as string[],
-          endsAt,
-        };
-        const existing = await prisma.discount.findFirst({
-          where: { code: DEMO_DISCOUNT_CODE },
-          select: { id: true },
-        });
-        const discount = existing
-          ? await prisma.discount.update({
-              where: { id: existing.id },
-              // `startsAt` is deliberately not touched: re-running must not restart the window of a
-              // deal someone is watching count down.
-              data: { ...data, status: "ACTIVE" },
-            })
-          : await prisma.discount.create({
-              data: {
-                ...data,
-                code: DEMO_DISCOUNT_CODE,
-                type: "PERCENT",
-                scope: "PRODUCTS",
-                mode: "AUTOMATIC",
-                value: 15,
-                startsAt: new Date(),
-              },
-            });
-        console.log(
-          `demo discount ${discount.id} (15%% off ${products.length} products, ends ${endsAt.toISOString()}) — drop with --drop-demo`,
-        );
-      }
-    }
   } finally {
     await prisma.$disconnect();
   }

@@ -326,36 +326,6 @@ async function main() {
           },
         },
         {
-          id: "home-testimonials",
-          type: "testimonials",
-          props: {
-            title: "نظر مشتریان",
-            items: [
-              {
-                quote:
-                  "فر توکاری که خریدم دقیقاً همون چیزی بود که توی سایت دیدم. بسته‌بندی عالی و تحویل سریع.",
-                author: "مریم احمدی",
-                role: "کرمان",
-              },
-              {
-                quote:
-                  "سینک استیل کیفیت خیلی خوبی داره و نصاب هم راحت نصبش کرد. ممنون از تیم خانه مدرن.",
-                author: "علی رضایی",
-                role: "تهران",
-              },
-              {
-                quote:
-                  "هود مخفی آشپزخانه رو واقعاً مدرن کرده. پشتیبانی هم برای سوالاتم سریع جواب داد.",
-                author: "زهرا کریمی",
-                role: "شیراز",
-              },
-            ],
-            padding: "lg",
-            visible: true,
-            mobileVisible: true,
-          },
-        },
-        {
           id: "home-trust",
           type: "trustBadges",
           props: {
