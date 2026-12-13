@@ -288,90 +288,15 @@
   60%, 100% { left: 200%; }
 }
 
-/* Bottom box: هود · سینک · شیرآلات · فر · اجاق */
-.home-hero .brand-reveal-bottom {
-  flex-shrink: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  text-align: center;
-  pointer-events: none;
-  margin-bottom: clamp(1.2rem, 3.5vh, 2.4rem);
-}
-
-.home-hero .brand-reveal-sub-link {
-  display: inline-block;
-  text-decoration: none;
-  color: #ffffff;
-  cursor: pointer;
-  padding: 0;
-  background: none;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.home-hero .brand-reveal-sub-link:hover {
-  transform: scale(1.03);
-}
-
-/* Frosted glass architectural capsule */
-.home-hero .brand-sub-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: clamp(0.5rem, 1vh, 0.75rem) clamp(1.2rem, 2vw, 2rem);
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  will-change: transform, opacity;
-  max-width: 92vw;
-}
-
-.home-hero .brand-reveal-subtitle {
-  margin: 0;
-  font-family: "Yekan Bakh", var(--font-sans), system-ui, sans-serif;
-  font-size: clamp(1rem, 1.2vw + 0.4rem, 1.4rem);
-  font-weight: 800;
-  line-height: 1.3;
-  color: #ffffff;
-  letter-spacing: 0.03em;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  white-space: nowrap;
-}
-
 @media (max-width: 1023px) {
   .home-hero .brand-reveal-title {
     font-size: clamp(2.8rem, 8vw, 4.8rem);
-  }
-  .home-hero .brand-reveal-subtitle {
-    font-size: clamp(0.9rem, 1.5vw + 0.3rem, 1.2rem);
-    letter-spacing: 0.01em;
-  }
-  .home-hero .brand-sub-badge {
-    padding: 0.55rem 1.4rem;
-  }
-  .home-hero .brand-reveal-bottom {
-    margin-bottom: 1.5rem;
   }
 }
 
 @media (max-width: 639px) {
   .home-hero .brand-reveal-title {
     font-size: clamp(2.1rem, 9.5vw, 3.2rem);
-  }
-  .home-hero .brand-reveal-subtitle {
-    font-size: clamp(0.75rem, 3.1vw, 0.92rem);
-    letter-spacing: 0;
-  }
-  .home-hero .brand-sub-badge {
-    padding: 0.4rem 0.95rem;
-    gap: 8px;
-  }
-  .home-hero .brand-reveal-bottom {
-    margin-bottom: 0.5rem;
   }
 }
 

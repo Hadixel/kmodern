@@ -635,7 +635,6 @@ export function HomeHero({}: HomeHeroProps) {
   const brandRevealRef = useRef<HTMLDivElement>(null);
   const brandScrimRef = useRef<HTMLDivElement>(null);
   const brandTitleRef = useRef<HTMLHeadingElement>(null);
-  const brandSubRef = useRef<HTMLDivElement>(null);
 
   const currentPRef = useRef(0);
   const isPlayingRef = useRef(true);
@@ -695,14 +694,6 @@ export function HomeHero({}: HomeHeroProps) {
           brandTitleRef.current.style.transform = `translate3d(0,${yOff.toFixed(1)}px,0) scale(${scaleVal.toFixed(3)})`;
           brandTitleRef.current.style.opacity = tTitle.toFixed(3);
           brandTitleRef.current.style.filter = blurVal > 0.1 ? `blur(${blurVal.toFixed(1)}px)` : "none";
-        }
-
-        // Subtitle entrance (0.83 -> 0.98): staggered float up in frosted pill
-        const tSub = easeOutCubic(invLerp(0.83, 0.98, p));
-        if (brandSubRef.current) {
-          const yOffSub = (1 - tSub) * 32;
-          brandSubRef.current.style.transform = `translate3d(0,${yOffSub.toFixed(1)}px,0)`;
-          brandSubRef.current.style.opacity = tSub.toFixed(3);
         }
 
         brandReveal.style.pointerEvents = tTitle > 0.7 ? "auto" : "none";
@@ -989,15 +980,6 @@ export function HomeHero({}: HomeHeroProps) {
                   <h2 ref={brandTitleRef} className="brand-reveal-title">
                     خانه مدرن
                   </h2>
-                </div>
-              </Link>
-            </div>
-
-            {/* Box 2 (bottom): هود · سینک · شیرآلات · فر · اجاق with frosted badge */}
-            <div className="brand-reveal-bottom">
-              <Link href="/products" className="brand-reveal-sub-link">
-                <div ref={brandSubRef} className="brand-sub-badge">
-                  <p className="brand-reveal-subtitle">هود · سینک · شیرآلات · فر توکار · اجاق گاز</p>
                 </div>
               </Link>
             </div>
