@@ -59,7 +59,7 @@ export function MobileFilterBar({
       */}
       <div
         className={cn(
-          "sticky top-[var(--store-header-offset,97px)] z-30 -mx-3.5 px-3.5 transition-all duration-300 motion-reduce:transition-none lg:hidden",
+          "sticky top-[var(--store-header-offset,57px)] z-30 -mx-3.5 px-3.5 transition-all duration-200 motion-reduce:transition-none lg:hidden",
           scrolled
             ? "mb-3 border-b border-flame-100 bg-canvas/95 py-2 shadow-2xs backdrop-blur-md"
             : "mb-4 border-b border-transparent py-0",
@@ -69,7 +69,7 @@ export function MobileFilterBar({
           <Drawer.Trigger
             aria-label="فیلتر و مرتب‌سازی"
             className={cn(
-              "flex shrink-0 items-center rounded-xl border border-flame-200/80 bg-flame-50/60 text-xs font-bold text-flame-700 shadow-2xs transition-all duration-300 motion-reduce:transition-none hover:border-flame-300 hover:bg-flame-50",
+              "flex shrink-0 items-center rounded-xl border border-flame-200/80 bg-flame-50/60 text-xs font-bold text-flame-700 shadow-2xs transition-all duration-200 motion-reduce:transition-none hover:border-flame-300 hover:bg-flame-50",
               scrolled ? "h-8 gap-1.5 px-3" : "min-h-10 gap-2 px-4",
             )}
           >
@@ -94,7 +94,7 @@ export function MobileFilterBar({
           <div
             aria-hidden={!scrolled}
             className={cn(
-              "flex min-w-0 items-center gap-2 overflow-x-auto no-scrollbar transition-all duration-300 motion-reduce:transition-none",
+              "flex min-w-0 items-center gap-2 overflow-x-auto no-scrollbar transition-all duration-200 motion-reduce:transition-none",
               scrolled ? "visible translate-x-0 opacity-100" : "invisible pointer-events-none translate-x-2 opacity-0",
             )}
           >
@@ -126,7 +126,7 @@ export function MobileFilterBar({
         <div
           aria-hidden={scrolled}
           className={cn(
-            "grid transition-all duration-300 motion-reduce:transition-none",
+            "grid transition-all duration-200 motion-reduce:transition-none",
             scrolled ? "invisible grid-rows-[0fr] opacity-0" : "visible grid-rows-[1fr] opacity-100",
           )}
         >
