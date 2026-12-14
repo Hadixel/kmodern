@@ -11,7 +11,7 @@
 // imports, which only the CommonJS resolver accepts. See apps/api/tsconfig.build.json, which
 // records the whole chain, and the `moduleFormat = "cjs"` generator option it depends on.
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,8 +40,14 @@ writeFileSync(resolve(DIST, "package.json"), `${JSON.stringify({ type: "commonjs
 const EMITTED_PACKAGES = ["contracts", "scraper-core"];
 
 for (const name of EMITTED_PACKAGES) {
-  const compiled = resolve(DIST, "packages", name, "src/index.js");
-  if (!existsSync(compiled)) {
+  const compiledSrc = resolve(DIST, "packages", name, "src");
+  // The gate is the emitted tree, not index.js: a package the gateway enters
+  // through one subpath (scraper-core via /price-sources) emits just that
+  // subtree — price-sources.js and what it imports — and never index.js.
+  // Gating on index.js skipped the stub entirely, so the runtime resolved
+  // the bare specifier to the TypeScript source and died on its
+  // extensionless ESM imports (./http) at boot.
+  if (!existsSync(compiledSrc) || readdirSync(compiledSrc).filter((f) => f.endsWith(".js")).length === 0) {
     console.warn(`gateway-dist-manifest: no compiled ${name} in dist; leaving its specifier alone`);
     continue;
   }
@@ -78,6 +84,10 @@ for (const name of EMITTED_PACKAGES) {
   for (const [subpath, target] of Object.entries(sourcePkg.exports ?? { ".": "./src/index.ts" })) {
     if (typeof target !== "string" || !target.endsWith(".ts")) continue;
     const file = subpath === "." ? "index" : subpath.replace(/^\.\//, "").replace(/\.ts$/, "");
+    // Only subpaths the compiler actually emitted get an entry (see the gate
+    // above): a map that points at files never emitted recreates the same
+    // failure one level down, on whichever entry the runtime reaches first.
+    if (!existsSync(resolve(compiledSrc, `${file}.js`))) continue;
     exportsMap[subpath] = `./src/${file}.js`;
   }
 

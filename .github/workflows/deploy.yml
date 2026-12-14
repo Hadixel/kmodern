@@ -87,6 +87,7 @@ jobs:
 
           rsync -az --delete --exclude node_modules --exclude .turbo --exclude .next --exclude dist --exclude out --exclude '.env*' packages/ "$DEST:$REMOTE/packages/"
           rsync -az pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json "$DEST:$REMOTE/"
+          rsync -az scripts/gateway-dist-manifest.mjs "$DEST:$REMOTE/scripts/gateway-dist-manifest.mjs"
           rsync -az --delete --exclude node_modules --exclude dist --exclude .env --exclude src/generated --exclude .turbo apps/api/ "$DEST:$REMOTE/apps/api/"
           rsync -az --delete apps/api/dist/ "$DEST:$REMOTE/apps/api/dist/"
           rsync -az --delete --exclude node_modules --exclude .next --exclude .env --exclude .turbo apps/admin/ "$DEST:$REMOTE/apps/admin/"
@@ -122,6 +123,11 @@ jobs:
             pnpm install --frozen-lockfile
             printf '%s\n' "$NEW_HASH" > "$HASH_FILE"
           fi
+
+          # The build's stub symlinks are absolute paths into the runner's
+          # node_modules; regenerate them against this server's install or
+          # the gateway crashes at boot with MODULE_NOT_FOUND.
+          node scripts/gateway-dist-manifest.mjs
 
           cd apps/api
           pnpm exec prisma generate
