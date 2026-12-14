@@ -4,7 +4,6 @@ import Link from "next/link";
 import { clearRecent, readRecent, rememberRecent } from "@/search/lib/recent-searches";
 import { submitListing } from "@/search/lib/search-nav";
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button, Skeleton } from "@heroui/react";
 import { formatToman, toFaDigits } from "@kmodern/contracts/format";
@@ -97,7 +96,21 @@ export default function SearchSuggestions({ query, onNavigate }: { query: string
         <p className="py-6 text-center text-sm text-ash">نتیجه‌ای یافت نشد</p>
       )}
       {!loading && hits && hits.length > 0 && (
-        <ul className="divide-y divide-plaster">
+        <>
+          {/* See-all shortcut: the live rows are a preview capped by the
+              search endpoint, so the full result set for this term gets a
+              way in from the top of the panel (same submit as Enter). */}
+          <button
+            type="button"
+            onClick={() => goListing(term)}
+            className="mb-2 flex w-full items-center justify-between rounded-card bg-flame-50 px-3 py-2.5 text-sm font-bold text-flame-800 transition-colors hover:bg-flame-100"
+          >
+            <span>مشاهده همه</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m14 6-6 6 6 6" />
+            </svg>
+          </button>
+          <ul className="divide-y divide-plaster">
           {hits.map((h) => (
             <li key={h.slug}>
               <button
@@ -130,7 +143,8 @@ export default function SearchSuggestions({ query, onNavigate }: { query: string
               </button>
             </li>
           ))}
-        </ul>
+          </ul>
+        </>
       )}
 
       {!loading && !hits && (
