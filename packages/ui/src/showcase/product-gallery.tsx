@@ -525,7 +525,7 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
                 type="button"
                 onClick={(e) => { e.stopPropagation(); step(-1); }}
                 aria-label="تصویر قبلی"
-                className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-plaster text-ink transition hover:bg-fog"
+                className="absolute start-2 top-1/2 z-10 flex size-11 shrink-0 -translate-y-1/2 items-center justify-center rounded-pill bg-plaster/90 text-ink shadow-sm backdrop-blur transition hover:bg-fog sm:static sm:start-auto sm:translate-y-0"
               >
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
                   <path d="M8 4l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -596,7 +596,7 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
                 type="button"
                 onClick={(e) => { e.stopPropagation(); step(1); }}
                 aria-label="تصویر بعدی"
-                className="flex size-11 shrink-0 items-center justify-center rounded-pill bg-plaster text-ink transition hover:bg-fog"
+                className="absolute end-2 top-1/2 z-10 flex size-11 shrink-0 -translate-y-1/2 items-center justify-center rounded-pill bg-plaster/90 text-ink shadow-sm backdrop-blur transition hover:bg-fog sm:static sm:end-auto sm:translate-y-0"
               >
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
                   <path d="M12 4l-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
