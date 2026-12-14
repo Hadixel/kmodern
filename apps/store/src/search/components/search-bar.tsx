@@ -65,7 +65,7 @@ export default function SearchBar() {
           placeholder="جستجو در همه کالاها"
           aria-label="جستجو در همه کالاها"
           aria-expanded={open}
-          className="h-11 w-[420px] rounded-card border-0 bg-transparent pr-4 pl-12 text-sm text-ink shadow-none outline-none ring-0 placeholder:text-ash focus:bg-transparent focus:shadow-none focus:ring-0 lg:w-[480px]"
+          className="h-10 w-[420px] rounded-card border-0 bg-transparent pr-4 pl-12 text-sm text-ink shadow-none outline-none ring-0 placeholder:text-ash focus:bg-transparent focus:shadow-none focus:ring-0 lg:w-[480px]"
         />
         <Button
           isIconOnly

@@ -29,7 +29,7 @@ export function CategoryNavLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative inline-flex min-h-9 items-center whitespace-nowrap rounded-card px-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame-700 xl:text-base",
+        "relative inline-flex min-h-7 items-center whitespace-nowrap rounded-card px-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame-700",
         active
           ? "bg-flame-50 font-bold text-flame-700 after:absolute after:inset-x-2 after:-bottom-1 after:h-0.5 after:rounded-pill after:bg-flame-600"
           : "text-ink hover:bg-flame-50 hover:text-flame-700",

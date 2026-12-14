@@ -8,25 +8,25 @@
 
 @layer base {
   :root {
-    --store-header-offset: 141px;
+    /* Sticky header footprint: main row (48px) + category row (36px) + hairline. */
+    --store-header-offset: 85px;
   }
 
   @media (max-width: 1023px) {
     :root {
-      --store-header-offset: 97px;
+      /* Mobile sticky footprint: main row (56px) + hairline. The
+         announcement bar scrolls away above the sticky header. */
+      --store-header-offset: 57px;
     }
   }
 
   html {
     overflow-x: clip;
     scrollbar-gutter: stable;
-    font-size: 17px;
-  }
-
-  @media (min-width: 1024px) {
-    html {
-      font-size: 18px;
-    }
+    /* 16px root: the previous 17/18px inflated every rem-based size on the
+       shop (type, spacing, header rows) by 6-12% — on a desktop monitor
+       the whole UI read oversized. */
+    font-size: 16px;
   }
 
   @media (min-width: 1536px) {

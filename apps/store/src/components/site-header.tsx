@@ -26,10 +26,12 @@ export async function SiteHeader() {
   ]);
 
   return (
-    <header className="sticky top-0 z-40 bg-canvas">
-      {/* Announcement bar — deep cobalt gradient with vibrant indicator dot & crisp bottom accent */}
+    <>
+      {/* Announcement bar — deep cobalt gradient with vibrant indicator dot & crisp bottom accent.
+          Deliberately outside the sticky header: it scrolls away, so the
+          permanent sticky footprint is the nav rows only. */}
       <div className="border-b border-flame-700/60 bg-gradient-to-l from-flame-950 via-flame-900 to-flame-950 text-white">
-        <div className="mx-auto flex h-8 max-w-[1600px] items-center justify-center gap-2 px-4 text-[12px] sm:text-[13px]">
+        <div className="mx-auto flex h-7 max-w-[1600px] items-center justify-center gap-2 px-4 text-[11px] sm:text-xs">
           <span className="size-1.5 rounded-pill bg-flame-400 ring-2 ring-flame-400/30" aria-hidden />
           <span className="font-medium">ارسال سراسری</span>
           <span className="text-flame-300/60" aria-hidden>
@@ -43,16 +45,17 @@ export async function SiteHeader() {
         </div>
       </div>
 
+    <header className="sticky top-0 z-40 bg-canvas">
       {/* Single-row nav — menu(mobile) + logo + search field at the start
           (right, RTL), account/cart icons at the far end (Digikala anatomy) */}
       <div className="border-b border-flame-100">
-        <div className="relative mx-auto flex h-16 max-w-[1600px] items-center gap-2 px-4">
+        <div className="relative mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4 lg:h-12">
           <div className="lg:hidden">
             <MobileMenu tree={mobile?.tree ?? []} />
           </div>
 
-          {/* 48px mark in a 64px row — square source (512x512), so the
-              rendered box stays undistorted */}
+          {/* 40px mark in a 56px row (36px in the 48px lg row) — square
+              source (512x512), so the rendered box stays undistorted */}
           <Link href="/" aria-label={storeName} className="flex shrink-0 items-center">
             <Image
               src="/icons/logo.png"
@@ -60,7 +63,7 @@ export async function SiteHeader() {
               width={48}
               height={48}
               priority
-              className="size-12"
+              className="size-10 lg:size-9"
             />
           </Link>
 
@@ -77,6 +80,7 @@ export async function SiteHeader() {
         <CategoryNav />
       </div>
     </header>
+    </>
   );
 }
 
@@ -85,7 +89,7 @@ async function CategoryNav() {
   const topTree = header?.tree ?? [];
   if (topTree.length === 0) return null;
   return (
-    <div className="mx-auto hidden h-11 max-w-[1600px] items-center justify-center gap-x-3 overflow-visible border-t border-flame-100/80 px-4 text-base lg:flex">
+    <div className="mx-auto hidden h-9 max-w-[1600px] items-center justify-center gap-x-3 overflow-visible border-t border-flame-100/80 px-4 text-sm lg:flex">
       {/* Start of the line in RTL is the right edge — "all products" leads.
           The row is centered as the user asked, and the links keep the
           minimum touch target inside the 44px the row reserves. */}

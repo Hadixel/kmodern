@@ -112,7 +112,7 @@ export function ProductBuyBox({
               </span>
             </div>
 
-            <h1 className="product-title mt-6 text-balance font-display text-3xl font-black leading-tight text-ink sm:text-4xl">{productName}</h1>
+            <h1 className="product-title mt-6 text-balance font-display text-2xl font-black leading-tight text-ink sm:text-3xl">{productName}</h1>
 
             <h2 className="mt-5 text-sm font-bold text-ink">توضیحات محصول</h2>
             <p
@@ -211,12 +211,12 @@ export function ProductBuyBox({
                           from is struck beside it, and the label carries its own sign. */}
                       {variantDiscount ? (
                         <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
-                          <span className="font-display text-2xl sm:text-3xl font-semibold tabular-nums text-ink">{formatToman(variantDiscount.price)}</span>
+                          <span className="font-display text-xl sm:text-2xl font-semibold tabular-nums text-ink">{formatToman(variantDiscount.price)}</span>
                           <s className="text-sm sm:text-base tabular-nums text-slate-line">{formatToman(selected.price)}</s>
                           <Badge variant="flame">{variantDiscount.label}</Badge>
                         </div>
                       ) : (
-                        <div className="mt-1 font-display text-2xl sm:text-3xl font-semibold tabular-nums text-ink">{formatToman(selected.price)}</div>
+                        <div className="mt-1 font-display text-xl sm:text-2xl font-semibold tabular-nums text-ink">{formatToman(selected.price)}</div>
                       )}
                     </div>
                     {lowStock && <span className="text-xs font-semibold text-flame-800">تنها {toFaDigits(selected.stock - selected.reserved)} عدد باقی مانده</span>}
@@ -236,7 +236,7 @@ export function ProductBuyBox({
                 </>
               ) : (
                 <div>
-                  <div className="font-display text-2xl font-black text-ash">ناموجود</div>
+                  <div className="font-display text-xl font-black text-ash">ناموجود</div>
                   <p className="mt-2 text-sm leading-7 text-ash">برای اطلاع از زمان موجود شدن محصول با پشتیبانی فروشگاه تماس بگیرید.</p>
                   <Button variant="outline" isDisabled className="mt-5 w-full">ناموجود</Button>
                 </div>
