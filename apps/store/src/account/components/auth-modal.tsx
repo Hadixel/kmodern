@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Modal, Input, Button } from "@heroui/react";
 import { sanitizePhoneInput } from "@kmodern/contracts";
 import OtpModal from "@/account/components/otp-modal";
@@ -26,6 +26,7 @@ export default function AuthModal({
   triggerLabel?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [showOtp, setShowOtp] = useState(false);
@@ -51,6 +52,14 @@ export default function AuthModal({
   function closeModal() {
     setOpen(false);
     onClose();
+  }
+
+  // A completed phone login lands on the profile, whichever page the
+  // shopper started from; already being there just re-reads the session.
+  function goToProfile() {
+    closeModal();
+    if (pathname === "/account") router.refresh();
+    else router.push("/account");
   }
 
   async function checkPasswordFlow() {
@@ -100,8 +109,7 @@ export default function AuthModal({
         setError(j.error ?? "خطا");
         return;
       }
-      closeModal();
-      router.refresh();
+      goToProfile();
     } catch {
       setError("خطای شبکه");
     } finally {
@@ -129,8 +137,7 @@ export default function AuthModal({
                       setPwMode("set");
                       return;
                     }
-                    closeModal();
-                    router.refresh();
+                    goToProfile();
                   }}
                 />
               </Modal.Body>
