@@ -556,6 +556,7 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerEnd}
               onPointerCancel={handlePointerEnd}
+              onDragStart={(e) => e.preventDefault()}
             >
               <button
                 type="button"
@@ -583,6 +584,7 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
                     src={images[safeIndex]}
                     alt=""
                     fill
+                    draggable={false}
                     sizes="100vw"
                     className="object-contain p-2"
                   />
