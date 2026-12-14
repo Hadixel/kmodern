@@ -1,0 +1,159 @@
+name: Deploy to production
+
+# Push-to-main deployment. Builds run on the runner — the server has 1 CPU /
+# ~1GB RAM and cannot build Next apps — then sources and artifacts are rsynced
+# to the server, migrations are applied, the gateway and panel restart under
+# pm2, and the storefront cuts over through the existing blue/green
+# server-side deploy.sh (health check + atomic nginx upstream switch).
+#
+# Required secrets: SERVER_HOST, SERVER_USER, SERVER_SSH_KEY (private key
+# whose public half is installed in the server's authorized_keys).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The generated Prisma client is build output, not committed.
+      - name: Generate Prisma client
+        run: pnpm --filter @kmodern/api generate
+
+      - name: Build storefront
+        env:
+          NEXT_PUBLIC_BASE_URL: https://kmodern.ir
+          NEXT_PUBLIC_API_URL: https://api.kmodern.ir
+        run: pnpm --filter @kmodern/store build
+
+      - name: Build admin panel
+        env:
+          NEXT_PUBLIC_API_URL: https://api.kmodern.ir
+        run: pnpm --filter @kmodern/admin build
+
+      - name: Build gateway
+        run: pnpm --filter @kmodern/api build
+
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      # Sources first (server node_modules and .env files are excluded and
+      # therefore preserved), then the artifacts built above. The storefront
+      # build goes to the idle blue/green staging slot, mirroring
+      # scripts/deploy-production.sh; the server-side deploy.sh owns the
+      # actual cutover.
+      - name: Sync sources and artifacts to the server
+        run: |
+          set -euo pipefail
+          DEST="$SERVER_USER@$SERVER_HOST"
+          REMOTE=/var/www/kmodern
+          ACTIVE=$(ssh "$DEST" "cat $REMOTE/.active-slot 2>/dev/null || (grep -q 3110 /etc/nginx/conf.d/kmodern_upstream.conf && echo green || echo blue)")
+          IDLE=$([ "$ACTIVE" = green ] && echo blue || echo green)
+          echo "DEPLOY_IDLE=$IDLE" >> "$GITHUB_ENV"
+          echo "active slot: $ACTIVE, deploying to idle slot: $IDLE"
+
+          rsync -az --delete --exclude node_modules --exclude .turbo --exclude .next --exclude dist --exclude out --exclude '.env*' packages/ "$DEST:$REMOTE/packages/"
+          rsync -az pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json "$DEST:$REMOTE/"
+          rsync -az --delete --exclude node_modules --exclude dist --exclude .env --exclude src/generated --exclude .turbo apps/api/ "$DEST:$REMOTE/apps/api/"
+          rsync -az --delete apps/api/dist/ "$DEST:$REMOTE/apps/api/dist/"
+          rsync -az --delete --exclude node_modules --exclude .next --exclude .env --exclude .turbo apps/admin/ "$DEST:$REMOTE/apps/admin/"
+          rsync -az --delete --exclude cache --exclude dev apps/admin/.next/ "$DEST:$REMOTE/apps/admin/.next/"
+          rsync -az --exclude node_modules --exclude .next --exclude .env apps/store/ "$DEST:$REMOTE/apps/store/"
+          ssh "$DEST" "mkdir -p $REMOTE/deployments/staging-$IDLE"
+          rsync -az --delete --exclude cache --exclude dev apps/store/.next/ "$DEST:$REMOTE/deployments/staging-$IDLE/.next/"
+
+      # Server-side: install only when the lockfile changed (the server is
+      # small; a full install on every deploy is the expensive path),
+      # regenerate the Prisma client for the synced schema, apply migrations
+      # (DATABASE_URL comes from the root .env — prisma.config.ts loads the
+      # CWD .env, and the gateway's .env does not exist), restart gateway and
+      # panel, verify both answer, then cut the storefront over.
+      - name: Migrate, restart gateway and panel, cut over storefront
+        run: |
+          ssh "$SERVER_USER@$SERVER_HOST" "bash -s -- $DEPLOY_IDLE" <<'EOF'
+          set -euo pipefail
+          IDLE="$1"
+          cd /var/www/kmodern
+
+          HASH_FILE=.deploy-lockfile.sha256
+          NEW_HASH=$(sha256sum pnpm-lock.yaml | cut -d' ' -f1)
+          OLD_HASH=$(cat "$HASH_FILE" 2>/dev/null || true)
+          if [ "$NEW_HASH" != "$OLD_HASH" ]; then
+            echo "lockfile changed; installing dependencies on server"
+            pnpm install --frozen-lockfile
+            printf '%s\n' "$NEW_HASH" > "$HASH_FILE"
+          fi
+
+          cd apps/api
+          pnpm exec prisma generate
+          DB_LINE=$(grep -E '^DATABASE_URL=' /var/www/kmodern/.env | head -1 || true)
+          DB_URL=$(printf '%s' "$DB_LINE" | cut -d'=' -f2- | tr -d '\r')
+          DB_URL=${DB_URL#\"}; DB_URL=${DB_URL%\"}; DB_URL=${DB_URL#\'}; DB_URL=${DB_URL%\'}
+          if [ -z "$DB_URL" ]; then
+            echo "DATABASE_URL not found in /var/www/kmodern/.env" >&2
+            exit 1
+          fi
+          DATABASE_URL="$DB_URL" pnpm exec prisma migrate deploy
+
+          cd /var/www/kmodern
+          pm2 restart kmodern-api --update-env
+          pm2 restart kmodern-admin --update-env
+          pm2 save >/dev/null || true
+
+          for url in http://127.0.0.1:3102/health/live http://127.0.0.1:3101/; do
+            ok=0
+            code=000
+            for i in $(seq 1 15); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' -m 3 "$url" || echo 000)
+              case "$code" in
+                2*|3*) ok=1; break ;;
+              esac
+              sleep 2
+            done
+            if [ "$ok" != 1 ]; then
+              echo "health check failed for $url (last HTTP $code)" >&2
+              exit 1
+            fi
+            echo "healthy: $url (HTTP $code)"
+          done
+
+          bash /var/www/kmodern/deploy.sh --target "$IDLE" --prebuilt-dir "/var/www/kmodern/deployments/staging-$IDLE"
+          pm2 save >/dev/null || true
+          echo "deploy complete"
+          EOF
+
+      - name: Smoke check live storefront
+        run: curl --fail -s -o /dev/null https://kmodern.ir
