@@ -241,7 +241,9 @@
 /* Mask container hides title before baseline entrance */
 .home-hero .brand-title-mask {
   overflow: hidden;
-  padding: clamp(6px, 1.2vh, 12px) clamp(12px, 2.5vw, 28px);
+  /* Vertical padding grows with the title sizes below so descenders stay
+     inside the mask at rest and only clip during the entrance rise. */
+  padding: clamp(10px, 2vh, 20px) clamp(12px, 2.5vw, 28px);
   display: inline-block;
   max-width: 96vw;
 }
@@ -250,9 +252,9 @@
   margin: 0;
   font-family: "Farhang", "Yekan Bakh", var(--font-display), system-ui, sans-serif;
   /* Majestic, bold scale filling the center red box */
-  font-size: clamp(3.8rem, 7.5vw + 1rem, 8.5rem);
+  font-size: clamp(4.5rem, 9vw + 1rem, 11rem);
   font-weight: 900;
-  line-height: 1.05;
+  line-height: 1.12;
   letter-spacing: -0.015em;
   color: #ffffff;
   /* Soft luminous ambient depth — crisp legibility without harsh black shadow */
@@ -290,13 +292,13 @@
 
 @media (max-width: 1023px) {
   .home-hero .brand-reveal-title {
-    font-size: clamp(2.8rem, 8vw, 4.8rem);
+    font-size: clamp(3.4rem, 11vw, 6.4rem);
   }
 }
 
 @media (max-width: 639px) {
   .home-hero .brand-reveal-title {
-    font-size: clamp(2.1rem, 9.5vw, 3.2rem);
+    font-size: clamp(2.6rem, 13vw, 4.4rem);
   }
 }
 
