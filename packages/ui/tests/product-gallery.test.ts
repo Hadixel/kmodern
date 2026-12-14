@@ -24,6 +24,25 @@ describe("ProductGallery", () => {
     expect(html).toContain('aria-label="تصاویر محصول"');
   });
 
+  it("wires wheel zoom, pinch regression guards and drag pan into the lightbox", async () => {
+    const source = await readFile(
+      fileURLToPath(new URL("../src/showcase/product-gallery.tsx", import.meta.url)),
+      "utf8",
+    );
+
+    // Wheel zoom needs a native non-passive listener (React's synthetic
+    // wheel at the root is passive and cannot preventDefault page zoom);
+    // pan/pinch ride Pointer Events, gated to the zoomed state so tap and
+    // swipe keep owning the unzoomed stage.
+    expect(source).toContain('addEventListener("wheel"');
+    expect(source).toContain("passive: false");
+    expect(source).toContain("handlePointerDown");
+    expect(source).toContain("handlePointerMove");
+    expect(source).toContain("handlePointerEnd");
+    expect(source).toContain("zoomAtPoint");
+    expect(source).toContain('scale > 1 && "touch-none"');
+  });
+
   it("keeps thumbnail alignment scoped to the horizontal strip without scrollIntoView", async () => {
     const source = await readFile(
       fileURLToPath(new URL("../src/showcase/product-gallery.tsx", import.meta.url)),

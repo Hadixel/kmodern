@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import Image from "next/image";
 
 import { cn } from "../cn";
 import { toFaDigits } from "@kmodern/contracts";
@@ -34,6 +33,9 @@ function FrameCounter({ index, count, className }: { index: number; count: numbe
   );
 }
 
+/* Hard ceiling for wheel/pinch zoom in the lightbox; click toggles to 2.5x. */
+const MAX_ZOOM_SCALE = 4;
+
 /*
  * ProductGallery — a square white stage (the aspect the catalog product shots
  * are authored at) on a hairline card, width-capped so it can never outgrow the
@@ -41,7 +43,8 @@ function FrameCounter({ index, count, className }: { index: number; count: numbe
  * a framed photo-glyph placeholder; one image → the shot alone with a caption
  * action, no rail and no "۱ از ۱" chip; several → the shot plus a thumbnail
  * tab rail and a frame counter. The zoom affordance opens a fullscreen
- * lightbox: RTL-mirrored arrows and arrow keys, click-to-zoom, Esc/backdrop
+ * lightbox: RTL-mirrored arrows and arrow keys, click/wheel/pinch zoom
+ * anchored at the pointer with drag-to-pan while zoomed, Esc/backdrop
  * close, Persian counter.
  */
 export function ProductGallery({ images, alt, initialImage, initialIndex, className }: {
@@ -53,7 +56,18 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
 }) {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
-  const [zoomed, setZoomed] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  // Transform transitions animate click/keyboard zooms and resets, but must
+  // stay off during direct manipulation (drag, pinch, wheel) or the image
+  // chases the pointer a frame behind.
+  const [smoothZoom, setSmoothZoom] = useState(true);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const transformRef = useRef({ scale: 1, x: 0, y: 0 });
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const panRef = useRef<{ id: number; startX: number; startY: number; baseX: number; baseY: number } | null>(null);
+  const pinchRef = useRef<{ dist: number } | null>(null);
+  const suppressClickRef = useRef(false);
   const galleryId = useId().replace(/:/g, "");
   const panelId = `${galleryId}-panel`;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -102,10 +116,55 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
     });
   }, [safeIndex]);
 
-  const close = useCallback(() => { setOpen(false); setZoomed(false); }, []);
+  /* Zoom geometry lives here, anchored at the stage centre (0,0): the image
+     box is scaled about the centre and then translated, so a point p from
+     the centre shows content (p - offset)/scale. Zooming keeps the content
+     under the pointer fixed: offset' = p - content * scale'. The offset is
+     clamped so the scaled image can never be panned past leaving a void —
+     at most half the overflow on each axis (0 at scale 1). transformRef is
+     the synchronous mirror the native wheel/pointer handlers read, so a
+     burst of wheel ticks never races stale state. */
+  const applyTransform = useCallback((nextScale: number, nextX: number, nextY: number, smooth: boolean) => {
+    const s = Math.min(MAX_ZOOM_SCALE, Math.max(1, nextScale));
+    let x = nextX;
+    let y = nextY;
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (rect) {
+      const maxX = Math.max(0, (rect.width * s - rect.width) / 2);
+      const maxY = Math.max(0, (rect.height * s - rect.height) / 2);
+      x = Math.min(maxX, Math.max(-maxX, x));
+      y = Math.min(maxY, Math.max(-maxY, y));
+    }
+    if (s === 1) { x = 0; y = 0; }
+    transformRef.current = { scale: s, x, y };
+    setSmoothZoom(smooth);
+    setScale(s);
+    setOffset({ x, y });
+  }, []);
+
+  const zoomAtPoint = useCallback((clientX: number, clientY: number, nextScale: number, smooth: boolean) => {
+    const rect = stageRef.current?.getBoundingClientRect();
+    const cur = transformRef.current;
+    if (!rect) { applyTransform(nextScale, cur.x, cur.y, smooth); return; }
+    const px = clientX - (rect.left + rect.width / 2);
+    const py = clientY - (rect.top + rect.height / 2);
+    const s = Math.min(MAX_ZOOM_SCALE, Math.max(1, nextScale));
+    if (s === cur.scale) { applyTransform(s, cur.x, cur.y, smooth); return; }
+    const contentX = (px - cur.x) / cur.scale;
+    const contentY = (py - cur.y) / cur.scale;
+    applyTransform(s, px - contentX * s, py - contentY * s, smooth);
+  }, [applyTransform]);
+
+  const resetZoom = useCallback(() => applyTransform(1, 0, 0, true), [applyTransform]);
+
+  const toggleZoomAt = useCallback((clientX: number, clientY: number) => {
+    zoomAtPoint(clientX, clientY, transformRef.current.scale > 1 ? 1 : 2.5, true);
+  }, [zoomAtPoint]);
+
+  const close = useCallback(() => { setOpen(false); resetZoom(); }, [resetZoom]);
   const step = useCallback(
-    (dir: 1 | -1) => { setZoomed(false); setIndex((i) => (count ? (i + dir + count) % count : 0)); },
-    [count],
+    (dir: 1 | -1) => { resetZoom(); setIndex((i) => (count ? (i + dir + count) % count : 0)); },
+    [count, resetZoom],
   );
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -118,7 +177,7 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
     }
   };
 
-  const handleTouchEnd = (e: React.TouchEvent, onShortTap?: () => void) => {
+  const handleTouchEnd = (e: React.TouchEvent, onShortTap?: (point: { x: number; y: number }) => void) => {
     if (!touchStartRef.current) return;
     const start = touchStartRef.current;
     touchStartRef.current = null;
@@ -128,15 +187,75 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
     const deltaY = touch.clientY - start.y;
     const deltaTime = Date.now() - start.time;
 
-    // Horizontal swipe: threshold 35px, horizontal dominance
-    if (Math.abs(deltaX) > 35 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+    // Horizontal swipe: threshold 35px, horizontal dominance. While zoomed
+    // the drag belongs to panning (pointer handlers above), not navigation.
+    if (transformRef.current.scale <= 1 && Math.abs(deltaX) > 35 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
       if (count > 1) {
         // Persian RTL: Swipe left (deltaX < 0) advances to next image (step(1))
         // Swipe right (deltaX > 0) goes back to previous image (step(-1))
         step(deltaX < 0 ? 1 : -1);
       }
     } else if (Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10 && deltaTime < 350) {
-      onShortTap?.();
+      onShortTap?.({ x: touch.clientX, y: touch.clientY });
+    }
+  };
+
+  /* Pan + pinch through Pointer Events (mouse and touch alike), active only
+     while zoomed: at scale 1 the stage keeps its tap/swipe behavior. The
+     pinch is incremental — each move zooms by the distance ratio since the
+     previous move, anchored at the current midpoint — so no start snapshot
+     can go stale mid-gesture. */
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (transformRef.current.scale <= 1) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setSmoothZoom(false);
+    if (pointersRef.current.size === 1) {
+      panRef.current = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        baseX: transformRef.current.x,
+        baseY: transformRef.current.y,
+      };
+    } else if (pointersRef.current.size === 2) {
+      panRef.current = null;
+      const [a, b] = [...pointersRef.current.values()];
+      pinchRef.current = { dist: Math.hypot(a.x - b.x, a.y - b.y) };
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinchRef.current && pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (dist > 0 && pinchRef.current.dist > 0) {
+        zoomAtPoint((a.x + b.x) / 2, (a.y + b.y) / 2, transformRef.current.scale * (dist / pinchRef.current.dist), false);
+      }
+      pinchRef.current = { dist };
+      suppressClickRef.current = true;
+      return;
+    }
+    const pan = panRef.current;
+    if (pan && e.pointerId === pan.id) {
+      const dx = e.clientX - pan.startX;
+      const dy = e.clientY - pan.startY;
+      if (Math.abs(dx) + Math.abs(dy) > 6) suppressClickRef.current = true;
+      applyTransform(transformRef.current.scale, pan.baseX + dx, pan.baseY + dy, false);
+    }
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (panRef.current?.id === e.pointerId) panRef.current = null;
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    // One finger left after a pinch: re-anchor the pan at the current
+    // transform so the remaining finger continues without a jump.
+    if (pointersRef.current.size === 1) {
+      const [id, pt] = [...pointersRef.current.entries()][0];
+      panRef.current = { id, startX: pt.x, startY: pt.y, baseX: transformRef.current.x, baseY: transformRef.current.y };
     }
   };
 
@@ -171,12 +290,36 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
     };
   }, [open]);
 
+  // Wheel zoom (a trackpad pinch arrives as wheel too): native non-passive
+  // listener, because React's synthetic wheel listener at the root is
+  // passive and cannot preventDefault the browser's own page zoom.
+  useEffect(() => {
+    if (!open) return;
+    const el = stageRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = Math.exp(-e.deltaY * 0.0015);
+      zoomAtPoint(e.clientX, e.clientY, transformRef.current.scale * factor, false);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [open, zoomAtPoint]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         close();
+        return;
+      }
+      if (event.key === "+" || event.key === "=" || event.key === "-") {
+        const rect = stageRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        event.preventDefault();
+        const factor = event.key === "-" ? 1 / 1.4 : 1.4;
+        zoomAtPoint(rect.left + rect.width / 2, rect.top + rect.height / 2, transformRef.current.scale * factor, true);
         return;
       }
       // RTL: ArrowLeft advances (next), ArrowRight goes back
@@ -217,7 +360,7 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, close, step]);
+  }, [open, close, step, zoomAtPoint]);
 
   if (count === 0) {
     return (
@@ -329,7 +472,7 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
                   aria-label={`${alt}، نمایش تصویر ${toFaDigits(i + 1)} از ${toFaDigits(count)}`}
                   aria-selected={active}
                   tabIndex={active ? 0 : -1}
-                  onClick={() => { setIndex(i); setZoomed(false); }}
+                  onClick={() => { setIndex(i); resetZoom(); }}
                   onKeyDown={(event) => handleTabKeyDown(event, i)}
                   className={cn(
                     "relative size-20 shrink-0 overflow-hidden rounded-card border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame-700 sm:size-28",
@@ -390,31 +533,60 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
               </button>
             )}
             <div
-              className="relative h-full w-full min-w-0 flex-1 select-none"
+              ref={stageRef}
+              className={cn("relative h-full w-full min-w-0 flex-1 select-none", scale > 1 && "touch-none")}
+              // Pointer capture during a pan retargets the release click to
+              // this wrapper, ahead of the button below: swallow post-drag
+              // clicks here (and toggle zoom for captured plain clicks) so
+              // the event never reaches the dialog's backdrop-close handler.
+              onClick={(e) => {
+                if (suppressClickRef.current) {
+                  suppressClickRef.current = false;
+                  e.stopPropagation();
+                  return;
+                }
+                if (transformRef.current.scale > 1) {
+                  e.stopPropagation();
+                  toggleZoomAt(e.clientX, e.clientY);
+                }
+              }}
               onTouchStart={handleTouchStart}
-              onTouchEnd={(e) => handleTouchEnd(e, () => setZoomed((value) => !value))}
+              onTouchEnd={(e) => handleTouchEnd(e, (point) => toggleZoomAt(point.x, point.y))}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              onPointerCancel={handlePointerEnd}
             >
               <button
                 type="button"
-                onClick={(event) => { event.stopPropagation(); setZoomed((value) => !value); }}
-                aria-label={zoomed ? "کوچک‌نمایی تصویر" : "بزرگ‌نمایی تصویر"}
-                aria-pressed={zoomed}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (suppressClickRef.current) { suppressClickRef.current = false; return; }
+                  toggleZoomAt(event.clientX, event.clientY);
+                }}
+                aria-label={scale > 1 ? "کوچک‌نمایی تصویر" : "بزرگ‌نمایی تصویر"}
+                aria-pressed={scale > 1}
                 className={cn(
                   "relative h-full w-full min-w-0 flex-1 overflow-hidden text-start",
-                  zoomed ? "cursor-zoom-out" : "cursor-zoom-in",
+                  scale > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in",
                 )}
               >
-                <ShimmerImage
-                  key={safeIndex}
-                  src={images[safeIndex]}
-                  alt=""
-                  fill
-                  sizes="100vw"
+                <div
                   className={cn(
-                    "object-contain p-2 transition-transform duration-300 motion-reduce:transition-none",
-                    zoomed ? "[transform:scale(1.7)] motion-reduce:[transform:scale(1)]" : "[transform:scale(1)]",
+                    "absolute inset-0 will-change-transform",
+                    smoothZoom && "transition-transform duration-300 motion-reduce:transition-none",
                   )}
-                />
+                  style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})` }}
+                >
+                  <ShimmerImage
+                    key={safeIndex}
+                    src={images[safeIndex]}
+                    alt=""
+                    fill
+                    sizes="100vw"
+                    className="object-contain p-2"
+                  />
+                </div>
               </button>
             </div>
             {count > 1 && (
