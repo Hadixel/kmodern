@@ -92,6 +92,12 @@ jobs:
           rsync -az --delete --exclude node_modules --exclude .next --exclude .env --exclude .turbo apps/admin/ "$DEST:$REMOTE/apps/admin/"
           rsync -az --delete --exclude cache --exclude dev apps/admin/.next/ "$DEST:$REMOTE/apps/admin/.next/"
           rsync -az --exclude node_modules --exclude .next --exclude .env apps/store/ "$DEST:$REMOTE/apps/store/"
+          # Every workspace directory must sync: a frozen server install
+          # validates all manifests against the lockfile, so one drifted
+          # package.json (apps/scraper was bumped only on the server) fails
+          # the whole deploy. Runtime output (out/) is preserved.
+          rsync -az --delete --exclude node_modules --exclude out --exclude .env --exclude .turbo apps/scraper/ "$DEST:$REMOTE/apps/scraper/"
+          rsync -az --delete content/ "$DEST:$REMOTE/content/"
           ssh "$DEST" "mkdir -p $REMOTE/deployments/staging-$IDLE"
           rsync -az --delete --exclude cache --exclude dev apps/store/.next/ "$DEST:$REMOTE/deployments/staging-$IDLE/.next/"
 
