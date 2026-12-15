@@ -68,6 +68,20 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
   const panRef = useRef<{ id: number; startX: number; startY: number; baseX: number; baseY: number } | null>(null);
   const pinchRef = useRef<{ dist: number } | null>(null);
   const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // A touch gesture ends with a synthesized click at the release point.
+  // When the gesture was consumed here (tap to open/zoom, swipe to step),
+  // that click must not also fire — on the stage button it would re-open
+  // or toggle zoom a second time, and right after opening it lands on the
+  // just-mounted lightbox image and zooms it anchored at the *stage* tap
+  // (the cropped, off-center "default" view). Arm the suppressor and
+  // auto-clear it so a click that never comes cannot eat a later real one.
+  const suppressNextClick = useCallback(() => {
+    suppressClickRef.current = true;
+    if (suppressTimerRef.current) clearTimeout(suppressTimerRef.current);
+    suppressTimerRef.current = setTimeout(() => { suppressClickRef.current = false; }, 700);
+  }, []);
   const galleryId = useId().replace(/:/g, "");
   const panelId = `${galleryId}-panel`;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -193,9 +207,11 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
       if (count > 1) {
         // Persian RTL: Swipe left (deltaX < 0) advances to next image (step(1))
         // Swipe right (deltaX > 0) goes back to previous image (step(-1))
+        suppressNextClick();
         step(deltaX < 0 ? 1 : -1);
       }
     } else if (Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10 && deltaTime < 350) {
+      suppressNextClick();
       onShortTap?.({ x: touch.clientX, y: touch.clientY });
     }
   };
@@ -257,6 +273,9 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
       const [id, pt] = [...pointersRef.current.entries()][0];
       panRef.current = { id, startX: pt.x, startY: pt.y, baseX: transformRef.current.x, baseY: transformRef.current.y };
     }
+    // A release with no following click (drag ended off-window) must not
+    // leave the suppressor armed for the next genuine click.
+    if (suppressClickRef.current) suppressNextClick();
   };
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, tabIndex: number) => {
@@ -398,7 +417,10 @@ export function ProductGallery({ images, alt, initialImage, initialIndex, classN
           >
             <button
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={() => {
+                if (suppressClickRef.current) { suppressClickRef.current = false; return; }
+                setOpen(true);
+              }}
               aria-label="مشاهده تصویر بزرگتر"
               className="relative block h-full w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame-700"
             >
