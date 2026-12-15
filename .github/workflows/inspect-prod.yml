@@ -1,0 +1,62 @@
+name: Inspect production (temporary)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Inspect server
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          ssh "$SERVER_USER@$SERVER_HOST" 'bash -s' <<'EOF'
+          set -uo pipefail
+          cd /var/www/kmodern
+          echo "=== top level ==="
+          ls -la | head -40
+          echo "=== scripts dir ==="
+          ls -la scripts 2>/dev/null | head -60
+          echo "=== api seed dir ==="
+          ls -la apps/api/seed 2>/dev/null | head -60
+          echo "=== scraper out dir ==="
+          ls -la apps/scraper/out 2>/dev/null | head -40
+          echo "=== root files ==="
+          ls -la /root 2>/dev/null | head -40
+          echo "=== env keys (names only) ==="
+          grep -oE '^[A-Z0-9_]+=' .env 2>/dev/null | head -40
+          echo "=== psql tables/columns ==="
+          DB_LINE=$(grep -E '^DATABASE_URL=' .env | head -1 || true)
+          DB_URL=$(printf '%s' "$DB_LINE" | cut -d'=' -f2- | tr -d '\r')
+          DB_URL=${DB_URL#\"}; DB_URL=${DB_URL%\"}; DB_URL=${DB_URL#\'}; DB_URL=${DB_URL%\'}
+          if [ -n "$DB_URL" ]; then
+            psql "$DB_URL" -t -A -c "SELECT count(*) FROM \"Product\";" 2>&1 | head -5
+            psql "$DB_URL" -t -A -c "SELECT column_name FROM information_schema.columns WHERE table_name IN ('Product','Variant') ORDER BY table_name, ordinal_position;" 2>&1 | tr '\n' ' '; echo
+            psql "$DB_URL" -c "\d \"Product\"" 2>&1 | head -80
+            psql "$DB_URL" -c "\d \"Variant\"" 2>&1 | head -80
+          else
+            echo "no DATABASE_URL"
+          fi
+          echo "=== search custom import scripts ==="
+          find /var/www/kmodern -maxdepth 4 \( -name '*import*' -o -name '*seed*' -o -name '*fix-variant*' -o -name '*datees*' \) -not -path '*/node_modules/*' -not -path '*/.next/*' 2>/dev/null | head -80
+          echo "=== scraper out catalog sample ==="
+          if [ -f apps/scraper/out/catalog.json ]; then
+            node -e 'const c=require("./apps/scraper/out/catalog.json"); const a=Array.isArray(c)?c:(c.products||[]); console.log("catalog count", Array.isArray(c)?c.length:"obj:"+Object.keys(c).join(",")); const p=a.find(x=>x&&JSON.stringify(x).includes("928")); console.log(JSON.stringify(p,null,1).slice(0,2500));' 2>&1 | head -100
+          else
+            echo "no catalog.json"
+          fi
+          echo "=== media uploads count/sample ==="
+          ls /var/www/kmodern/media/uploads 2>/dev/null | head -10
+          ls /var/www/kmodern/media/uploads 2>/dev/null | wc -l
+          EOF
