@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@heroui/react";
@@ -45,7 +45,15 @@ export function ProductBuyBox({
   const [selectedId, setSelectedId] = useState(variants[0]?.id ?? "");
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const { add } = useCart();
+  const [toastQty, setToastQty] = useState<number | null>(null);
+  const addedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { add, lines, setQty: setCartQty } = useCart();
+
+  useEffect(() => () => {
+    if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+  }, []);
   const selected = variants.find((variant) => variant.id === selectedId) ?? variants[0];
   // The gateway's price for the selected colour, if it priced one: a colour missing from the
   // record, or no discount at all, leaves this `null` and both price zones render as they always
@@ -83,6 +91,24 @@ export function ProductBuyBox({
     if (!selected?.available) return;
     add(selected.id, qty);
     setAdded(true);
+    setToastQty(qty);
+    if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    // The button re-enables quickly so adding another is never locked out;
+    // the toast with undo is the confirmation that lingers.
+    addedTimerRef.current = setTimeout(() => setAdded(false), 1600);
+    toastTimerRef.current = setTimeout(() => setToastQty(null), 5000);
+  }
+
+  function undoAdd() {
+    if (!selected || toastQty === null) return;
+    const line = lines.find((l) => l.variantId === selected.id);
+    // A cart quantity of zero or below removes the line (provider's rule).
+    setCartQty(selected.id, (line?.qty ?? 0) - toastQty);
+    if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setAdded(false);
+    setToastQty(null);
   }
 
   return (
@@ -180,6 +206,7 @@ export function ProductBuyBox({
                           setSelectedId(variant.id);
                           setQty(1);
                           setAdded(false);
+                          setToastQty(null);
                         }}
                         className={cn(
                           "relative size-11 rounded-pill border p-1 transition-all touch-manipulation cursor-pointer",
@@ -242,11 +269,6 @@ export function ProductBuyBox({
                 </div>
               )}
 
-              {added && (
-                <Link href="/cart" className="mt-3 flex min-h-11 items-center justify-center rounded-card border border-flame-200 bg-flame-50 px-4 text-sm font-bold text-flame-800 transition-colors hover:bg-flame-100">
-                  مشاهده سبد خرید
-                </Link>
-              )}
             </div>
 
             <div className="product-assurances mt-6 grid grid-cols-2 items-center gap-x-4 gap-y-3 border-t border-plaster pt-5 text-xs text-ash">
@@ -296,6 +318,31 @@ export function ProductBuyBox({
               </Button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Added-to-cart toast: confirmation plus undo and view-cart, for a
+          few seconds. Sits above the mobile purchase bar on small screens. */}
+      {toastQty !== null && (
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-card bg-ink px-4 py-3 text-white shadow-[var(--overlay-shadow)] lg:bottom-6"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 text-emerald-300">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+          <span className="min-w-0 flex-1 truncate text-sm font-bold">به سبد اضافه شد</span>
+          <button
+            type="button"
+            onClick={undoAdd}
+            aria-label="حذف از سبد خرید"
+            className="shrink-0 rounded-pill px-2 py-1 text-sm font-bold text-white/75 transition-colors hover:text-white"
+          >
+            حذف
+          </button>
+          <Link href="/cart" className="shrink-0 rounded-pill bg-white/15 px-3 py-1.5 text-sm font-bold transition-colors hover:bg-white/25">
+            مشاهده سبد خرید
+          </Link>
         </div>
       )}
     </>
