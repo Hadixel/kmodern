@@ -24,39 +24,31 @@ jobs:
           ssh "$SERVER_USER@$SERVER_HOST" 'bash -s' <<'EOF'
           set -uo pipefail
           cd /var/www/kmodern
-          echo "=== top level ==="
-          ls -la | head -40
-          echo "=== scripts dir ==="
-          ls -la scripts 2>/dev/null | head -60
-          echo "=== api seed dir ==="
-          ls -la apps/api/seed 2>/dev/null | head -60
-          echo "=== scraper out dir ==="
-          ls -la apps/scraper/out 2>/dev/null | head -40
-          echo "=== root files ==="
-          ls -la /root 2>/dev/null | head -40
-          echo "=== env keys (names only) ==="
-          grep -oE '^[A-Z0-9_]+=' .env 2>/dev/null | head -40
-          echo "=== psql tables/columns ==="
           DB_LINE=$(grep -E '^DATABASE_URL=' .env | head -1 || true)
           DB_URL=$(printf '%s' "$DB_LINE" | cut -d'=' -f2- | tr -d '\r')
           DB_URL=${DB_URL#\"}; DB_URL=${DB_URL%\"}; DB_URL=${DB_URL#\'}; DB_URL=${DB_URL%\'}
-          if [ -n "$DB_URL" ]; then
-            psql "$DB_URL" -t -A -c "SELECT count(*) FROM \"Product\";" 2>&1 | head -5
-            psql "$DB_URL" -t -A -c "SELECT column_name FROM information_schema.columns WHERE table_name IN ('Product','Variant') ORDER BY table_name, ordinal_position;" 2>&1 | tr '\n' ' '; echo
-            psql "$DB_URL" -c "\d \"Product\"" 2>&1 | head -80
-            psql "$DB_URL" -c "\d \"Variant\"" 2>&1 | head -80
-          else
-            echo "no DATABASE_URL"
-          fi
-          echo "=== search custom import scripts ==="
-          find /var/www/kmodern -maxdepth 4 \( -name '*import*' -o -name '*seed*' -o -name '*fix-variant*' -o -name '*datees*' \) -not -path '*/node_modules/*' -not -path '*/.next/*' 2>/dev/null | head -80
-          echo "=== scraper out catalog sample ==="
-          if [ -f apps/scraper/out/catalog.json ]; then
-            node -e 'const c=require("./apps/scraper/out/catalog.json"); const a=Array.isArray(c)?c:(c.products||[]); console.log("catalog count", Array.isArray(c)?c.length:"obj:"+Object.keys(c).join(",")); const p=a.find(x=>x&&JSON.stringify(x).includes("928")); console.log(JSON.stringify(p,null,1).slice(0,2500));' 2>&1 | head -100
-          else
-            echo "no catalog.json"
-          fi
-          echo "=== media uploads count/sample ==="
-          ls /var/www/kmodern/media/uploads 2>/dev/null | head -10
-          ls /var/www/kmodern/media/uploads 2>/dev/null | wc -l
+          DB_URL=${DB_URL%%\?*}
+          echo "=== tables ==="
+          psql "$DB_URL" -t -A -c "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1;" 2>&1 | tr '\n' ' '; echo
+          echo "=== Product columns ==="
+          psql "$DB_URL" -t -A -c "SELECT column_name||':'||data_type FROM information_schema.columns WHERE table_name='Product' ORDER BY ordinal_position;" 2>&1 | tr '\n' ' '; echo
+          echo "=== Variant columns ==="
+          psql "$DB_URL" -t -A -c "SELECT column_name||':'||data_type FROM information_schema.columns WHERE table_name='Variant' ORDER BY ordinal_position;" 2>&1 | tr '\n' ' '; echo
+          echo "=== counts ==="
+          psql "$DB_URL" -t -A -c "SELECT 'products='||count(*) FROM \"Product\"; SELECT 'variants='||count(*) FROM \"Variant\";" 2>&1
+          echo "=== product row for dtm-928 (json) ==="
+          psql "$DB_URL" -t -A -c "SELECT row_to_json(p) FROM \"Product\" p WHERE slug='datees-dtm-928';" 2>&1 | head -c 4000; echo
+          echo "=== variants with images for dtm-928 ==="
+          psql "$DB_URL" -t -A -c "SELECT v.\"colorName\", v.sku, v.images FROM \"Variant\" v JOIN \"Product\" p ON p.id=v.\"productId\" WHERE p.slug='datees-dtm-928';" 2>&1
+          echo "=== products not public? sample slugs ==="
+          psql "$DB_URL" -t -A -c "SELECT count(*) FILTER (WHERE status='PUBLISHED'), count(*) FILTER (WHERE status<>'PUBLISHED') FROM \"Product\";" 2>&1
+          psql "$DB_URL" -t -A -c "SELECT slug, status FROM \"Product\" WHERE status<>'PUBLISHED' LIMIT 30;" 2>&1
+          echo "=== scrape cache ==="
+          ls -la .scrape-cache 2>/dev/null | head -20
+          find .scrape-cache -maxdepth 2 -type f 2>/dev/null | head -20
+          find .scrape-cache -type f 2>/dev/null | wc -l
+          echo "=== catalog fragment sample ==="
+          node -e 'const fs=require("fs"); const c=JSON.parse(fs.readFileSync("apps/scraper/out/catalog.fragment.json","utf8")); const a=Array.isArray(c)?c:(c.products||[]); console.log("fragment",Array.isArray(c)?"array "+c.length:"obj "+Object.keys(c).join(",")); const p=a.find(x=>JSON.stringify(x).includes("928")); console.log(JSON.stringify(p,null,1).slice(0,3000));' 2>&1 | head -120
+          echo "=== backup archives listing ==="
+          tar -tjf /root/src3.tgz 2>/dev/null | head -40
           EOF
