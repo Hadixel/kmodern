@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: implemented
 Labels: [ready-for-agent]
 Phase: Store
 
@@ -82,3 +82,7 @@ Polish the responsive Storefront as one coherent Persian RTL experience. Make mo
 - The prior Listing Pulse specification called for a visible result count. This owner request supersedes that presentation requirement: the listing filters and sorting remain, but the result-count label is removed.
 - The count removal and non-overlapping gallery controls are already reflected in the current working tree; keep those outcomes while completing the remaining surfaces.
 - The public blog remains dynamically served, consistent with the Storefront's accepted dynamic-rendering decision.
+
+## Comments
+
+2026-12-16 (implement-spec): All eleven tickets are resolved on `integration/storefront-responsive-polish` (tickets merged `94d7bd3`…`655951c`, review fixes `be738f2`…`7199350`). Store 153/153, packages/ui 24/24, packages/contracts 21/21, and cold typechecks for store, api, ui and contracts are green. Two verification gaps are recorded rather than hidden: the gateway integration suite (including the new blog-pagination assertions) could not run here because `TEST_DATABASE_URL` is unset and Docker is unavailable; and no browser walkthrough was possible, so spacing, the ink ledge height and the rounded search bezel at 360/390px remain visual checks. The pre-existing `torob.test.ts` metadata case still exceeds vitest's 5s default and is unrelated to this spec.
