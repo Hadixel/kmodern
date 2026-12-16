@@ -24,16 +24,8 @@ describe("ProductGallery", () => {
     expect(html).toContain('aria-label="تصاویر محصول"');
   });
 
-  it("keeps image navigation outside the stage on narrow screens", async () => {
-    const source = await readFile(
-      fileURLToPath(new URL("../src/showcase/product-gallery.tsx", import.meta.url)),
-      "utf8",
-    );
-
-    expect(source).toContain('className="relative z-10 flex size-11 shrink-0 items-center justify-center');
-    expect(source).not.toContain('className="absolute start-2 top-1/2');
-    expect(source).not.toContain('className="absolute end-2 top-1/2');
-  });
+  // Image navigation in the full-screen gallery is proven against the
+  // rendered lightbox in product-gallery-lightbox.test.ts.
 
   it("wires wheel zoom, pinch regression guards and drag pan into the lightbox", async () => {
     const source = await readFile(
