@@ -11,7 +11,10 @@ const { currentCustomer, getSetting, readMyOrderByNumber } = vi.hoisted(() => ({
 vi.mock("@/account/lib/customer-session", () => ({ currentCustomer }));
 vi.mock("@/lib/settings", () => ({ getSetting }));
 vi.mock("@/orders/lib/my-orders", () => ({ readMyOrderByNumber }));
-vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+  notFound: () => { throw new Error("NOT_FOUND"); },
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) =>
     React.createElement("a", { href, ...rest }, children),
