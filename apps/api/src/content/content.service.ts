@@ -2,7 +2,7 @@ import type { LinkRef } from "@kmodern/contracts";
 import { Inject, Injectable } from "@nestjs/common";
 import { sortBlackVariantFirst } from "../common/variant-order.js";
 import {
-  categoryRootSlugMap,
+  categoryPriorityMap,
   orderProductsByCategoryPriority,
 } from "../common/product-order.js";
 import { cardDiscount, resolveProductDiscounts } from "../discounts/product-discounts.js";
@@ -159,7 +159,7 @@ export class ContentService {
       };
     });
     const ordered = applyPriority
-      ? orderProductsByCategoryPriority(cards, categoryRootSlugMap(categories)).slice(0, opts.limit)
+      ? orderProductsByCategoryPriority(cards, categoryPriorityMap(categories)).slice(0, opts.limit)
       : cards;
 
     // One discount query for the whole read, over the cards it just built - never one per product.

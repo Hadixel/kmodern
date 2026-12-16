@@ -1,9 +1,10 @@
 // Product ordering as the storefront sees it: the kitchen categories the operator named lead
-// every listing, and everything else keeps its newest-first order behind them.
+// every listing, and everything else keeps its newest-first order behind them. Built-in ovens lead;
+// freestanding ovens stay in the tail with microwaves and the rest.
 
 import { describe, expect, it } from "vitest";
 import {
-  categoryRootSlugMap,
+  categoryPriorityMap,
   orderProductsByCategoryPriority,
 } from "../src/common/product-order.js";
 
@@ -13,6 +14,7 @@ const categories = [
   { id: "sink", slug: "sink-datees", parentId: null },
   { id: "oven", slug: "oven-datees", parentId: null },
   { id: "oven-built-in", slug: "oven-built-in", parentId: "oven" },
+  { id: "oven-freestanding", slug: "oven-freestanding", parentId: "oven" },
   { id: "hood", slug: "hood-datees", parentId: null },
   { id: "hood-chimney", slug: "hood-chimney", parentId: "hood" },
   { id: "microwave", slug: "microwave-datees", parentId: null },
@@ -23,19 +25,26 @@ function product(name: string, categoryId: string) {
 }
 
 describe("product ordering by category priority", () => {
-  it("walks a child category to its root so a subcategory inherits its root's priority", () => {
-    const roots = categoryRootSlugMap(categories);
-    expect(roots.get("stove-built-in")).toBe("stove-datees");
-    expect(roots.get("oven-built-in")).toBe("oven-datees");
-    expect(roots.get("hood-chimney")).toBe("hood-datees");
-    expect(roots.get("microwave")).toBe("microwave-datees");
+  it("gives a subcategory the same bucket as its priority root", () => {
+    const priorities = categoryPriorityMap(categories);
+    expect(priorities.get("stove-built-in")).toBe(priorities.get("stove"));
+    expect(priorities.get("hood-chimney")).toBe(priorities.get("hood"));
+    expect(priorities.get("oven-built-in")).toBeDefined();
   });
 
-  it("interleaves stove, sink, oven and hood, then appends the rest in input order", () => {
+  it("keeps freestanding ovens, microwaves and uncategorised products out of the priority group", () => {
+    const priorities = categoryPriorityMap(categories);
+    expect(priorities.has("oven-freestanding")).toBe(false);
+    expect(priorities.has("oven")).toBe(false);
+    expect(priorities.has("microwave")).toBe(false);
+  });
+
+  it("interleaves stove, sink, built-in oven and hood, then appends the rest in input order", () => {
     const products = [
       product("microwave-1", "microwave"),
       product("hood-1", "hood-chimney"),
-      product("oven-1", "oven-built-in"),
+      product("freestanding-oven-1", "oven-freestanding"),
+      product("built-in-oven-1", "oven-built-in"),
       product("sink-1", "sink"),
       product("stove-1", "stove-built-in"),
       product("accessory-1", "unknown"),
@@ -44,16 +53,17 @@ describe("product ordering by category priority", () => {
       product("hood-2", "hood"),
     ];
 
-    const ordered = orderProductsByCategoryPriority(products, categoryRootSlugMap(categories));
+    const ordered = orderProductsByCategoryPriority(products, categoryPriorityMap(categories));
 
     expect(ordered.map((item) => item.name)).toEqual([
       "stove-1",
       "sink-1",
-      "oven-1",
+      "built-in-oven-1",
       "hood-1",
       "stove-2",
       "hood-2",
       "microwave-1",
+      "freestanding-oven-1",
       "accessory-1",
       "microwave-2",
     ]);
@@ -66,7 +76,7 @@ describe("product ordering by category priority", () => {
       product("stove-oldest", "stove"),
     ];
 
-    const ordered = orderProductsByCategoryPriority(products, categoryRootSlugMap(categories));
+    const ordered = orderProductsByCategoryPriority(products, categoryPriorityMap(categories));
 
     expect(ordered.map((item) => item.name)).toEqual([
       "stove-newest",

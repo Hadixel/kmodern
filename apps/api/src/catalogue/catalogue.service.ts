@@ -20,7 +20,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { sortBlackVariantFirst } from "../common/variant-order.js";
 import {
-  categoryRootSlugMap,
+  categoryPriorityMap,
   orderProductsByCategoryPriority,
 } from "../common/product-order.js";
 import {
@@ -239,7 +239,7 @@ export class CatalogueService {
       if (opts.sort === CatalogueSortDto.PriceDesc) rows.sort((a, b) => b.price - a.price);
       return rows.slice(0, limit);
     }
-    rows = orderProductsByCategoryPriority(rows, categoryRootSlugMap(categories));
+    rows = orderProductsByCategoryPriority(rows, categoryPriorityMap(categories));
     return rows.slice(0, limit);
   }
 
