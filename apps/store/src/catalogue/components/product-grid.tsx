@@ -85,7 +85,7 @@ export function ListingMobileViewToggle() {
       role="group"
       aria-label="نوع نمایش محصولات"
       dir="ltr"
-      className="inline-flex shrink-0 items-center rounded-2xl border border-flame-200/70 bg-canvas p-1 shadow-2xs sm:hidden"
+      className="inline-flex shrink-0 items-center rounded-card border border-flame-200/70 bg-canvas p-1 shadow-2xs sm:hidden"
     >
       <button
         type="button"
@@ -94,7 +94,7 @@ export function ListingMobileViewToggle() {
         title="نمایش ردیفی"
         onClick={() => view.setMode("row")}
         className={cn(
-          "flex h-8 w-10 items-center justify-center rounded-xl transition-all",
+          "flex h-8 w-10 items-center justify-center rounded-card transition-all",
           view.mode === "row"
             ? "bg-flame-600 text-white shadow-xs"
             : "text-ash hover:text-flame-700",
@@ -123,7 +123,7 @@ export function ListingMobileViewToggle() {
         title="نمایش شبکه‌ای"
         onClick={() => view.setMode("grid")}
         className={cn(
-          "flex h-8 w-10 items-center justify-center rounded-xl transition-all",
+          "flex h-8 w-10 items-center justify-center rounded-card transition-all",
           view.mode === "grid"
             ? "bg-flame-600 text-white shadow-xs"
             : "text-ash hover:text-flame-700",

@@ -1,12 +1,8 @@
-import Link from "next/link";
-
 import type { CatalogueProduct } from "@/catalogue/lib/gateway-catalogue";
 import type { CategorySummary } from "@/types";
 
-import { cn } from "@kmodern/ui";
-
 import { type ListingSort } from "@/catalogue/components/sort-options";
-import { ListingChips } from "@/catalogue/components/listing-toolbar";
+import { ListingChips, ListingSortLinks } from "@/catalogue/components/listing-toolbar";
 import { ListingFilterRail } from "@/catalogue/components/listing-rail";
 import { listingPulse } from "@/catalogue/components/listing-pulse";
 import { MobileFilterBar } from "@/catalogue/components/mobile-filter-bar";
@@ -81,20 +77,11 @@ export function ProductListing({
       {/* 3. Desktop active filter chips & sort bar (hidden below lg) */}
       <div className="mb-6 hidden flex-col gap-3 rounded-card border border-flame-100 bg-flame-50/35 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 lg:flex">
         <ListingChips chips={pulse.chips} />
-        <span className="inline-flex flex-wrap items-center gap-1 rounded-pill border border-flame-100 bg-canvas p-1 sm:ms-auto">
-          {pulse.sorts.map((s) => (
-            <Link
-              key={s.value}
-              href={s.href}
-              className={cn(
-                "rounded-pill px-3 py-1 text-xs font-semibold transition-[color,background-color,transform,scale] active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame-700",
-                s.active ? "bg-flame-50 text-flame-700 ring-1 ring-flame-200" : "text-ash hover:bg-flame-50/60 hover:text-flame-700",
-              )}
-            >
-              {s.label}
-            </Link>
-          ))}
-        </span>
+        <ListingSortLinks
+          sorts={pulse.sorts}
+          className="sm:ms-auto"
+          linkClassName="px-3 text-xs"
+        />
       </div>
 
       {/* 

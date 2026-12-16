@@ -30,7 +30,7 @@ export function MobileFilterBar({
         filterControl={
           <Drawer.Trigger
             aria-label="فیلتر و دسته‌بندی"
-            className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-flame-200/80 bg-flame-50/60 px-3 text-xs font-bold text-flame-700 shadow-2xs transition-colors hover:border-flame-300 hover:bg-flame-50"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-card border border-flame-200/80 bg-flame-50/60 px-3 text-xs font-bold text-flame-700 shadow-2xs transition-colors hover:border-flame-300 hover:bg-flame-50"
           >
             <svg
               width={14}
