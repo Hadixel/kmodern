@@ -9,6 +9,14 @@ import { IsInt, IsOptional, Matches, Max, Min } from "class-validator";
  * outbound type, which is only ever serialised.
  */
 
+/**
+ * The most posts one published page may carry.
+ *
+ * It is the blog index's page size and the ceiling of the public posts read, in one place: the
+ * gateway clamps to it and the Storefront only asks for a page number.
+ */
+export const BLOG_PAGE_SIZE = 5;
+
 /** How many posts the blog index asks for. Bounded, like every other list in the gateway. */
 export class PostListQueryDto {
   @IsOptional()
@@ -16,7 +24,15 @@ export class PostListQueryDto {
   @Min(1)
   @Max(60)
   @Type(() => Number)
-  limit: number = 12;
+  limit: number = BLOG_PAGE_SIZE;
+
+  /** Which page of the published posts, counting from one. */
+  @IsOptional()
+  @IsInt({ message: "شماره صفحه باید عدد صحیح باشد." })
+  @Min(1, { message: "شماره صفحه باید بزرگ‌تر از صفر باشد." })
+  @Max(100_000, { message: "شماره صفحه بیش از حد بزرگ است." })
+  @Type(() => Number)
+  page: number = 1;
 }
 
 /** Default and maximum page sizes for the Torob product feed. */
@@ -126,6 +142,7 @@ export interface PostDetail extends PostSummary {
 
 export interface PostListRead {
   posts: PostSummary[];
+  hasNextPage: boolean;
 }
 
 /* ---------- the sitemap ---------- */

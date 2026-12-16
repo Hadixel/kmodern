@@ -209,6 +209,44 @@ describe("the storefront's sitemap", () => {
     errors = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
+  describe("the storefront's published blog pages", () => {
+    let fetchMock: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      process.env.NEXT_PUBLIC_API_URL = BASE;
+      fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      delete process.env.NEXT_PUBLIC_API_URL;
+    });
+
+    it("requests a one-based page of five posts and preserves the next-page signal", async () => {
+      const read = {
+        posts: [
+          {
+            id: "p1",
+            slug: "first",
+            title: "نخستین مطلب",
+            excerpt: null,
+            coverImage: null,
+            publishAt: null,
+          },
+        ],
+        hasNextPage: true,
+      };
+      fetchMock.mockResolvedValue(stubResponse(read));
+      const { getPublishedPostPage } = await import("@/lib/queries");
+
+      await expect(getPublishedPostPage(2)).resolves.toEqual(read);
+
+      const [url] = fetchMock.mock.calls[0] as [string];
+      expect(url).toBe(`${BASE}/storefront/posts?page=2`);
+    });
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     errors.mockRestore();
