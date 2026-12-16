@@ -1,21 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Drawer } from "@heroui/react";
 import { cn } from "@kmodern/ui";
 import type { NavNode } from "@/lib/nav";
-
-/*
- * A link is current when the drawer's pathname is exactly it, or sits inside
- * it — /category/kitchen counts for /category. The bare root matches only the
- * home page, never everything.
- */
-function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+import MobileMenuNavigation from "@/components/mobile-menu-navigation";
 
 /*
  * Mobile drawer — HeroUI Drawer. The trigger is part of the Drawer root so
@@ -36,7 +26,6 @@ export default function MobileMenu({
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const active = (href: string) => isActive(pathname, href);
   return (
     <Drawer isOpen={open} onOpenChange={setOpen}>
       <Drawer.Trigger
@@ -73,32 +62,11 @@ export default function MobileMenu({
               <Drawer.CloseTrigger aria-label="بستن">✕</Drawer.CloseTrigger>
             </Drawer.Header>
             <Drawer.Body>
-              <nav className="space-y-1">
-                {/* Start of the list in RTL is the right edge — "all products" leads */}
-                <Link href="/products" aria-current={active("/products") ? "page" : undefined} onClick={() => setOpen(false)} className={cn("mb-3 block rounded-card px-3 py-2.5 font-bold", active("/products") ? "bg-flame-100 text-flame-900" : "bg-flame-50 text-flame-800 hover:bg-flame-100")}>
-                  همه محصولات
-                </Link>
-                {tree.map((item) => (
-                  <div key={item.id} className="border-b border-plaster/70 pb-2 last:border-0">
-                    <Link href={item.href} aria-current={active(item.href) ? "page" : undefined} onClick={() => setOpen(false)} className={cn("block rounded-card px-3 py-2.5 font-bold", active(item.href) ? "bg-flame-50 text-flame-800" : "text-ink hover:bg-plaster")}>
-                      {item.label}
-                    </Link>
-                    {item.children.length > 0 && (
-                      <div className="mt-1 space-y-0.5 border-r border-plaster pr-3">
-                        {item.children.map((child) => (
-                          <Link key={child.id} href={child.href} aria-current={active(child.href) ? "page" : undefined} onClick={() => setOpen(false)} className={cn("block rounded-card px-3 py-2 text-sm", active(child.href) ? "bg-flame-50 font-semibold text-flame-800" : "text-ash hover:bg-plaster hover:text-ink")}>
-                            {child.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Link href="/blog" aria-current={active("/blog") ? "page" : undefined} onClick={() => setOpen(false)} className={cn("rounded-card px-3 py-2.5 text-center text-sm font-semibold", active("/blog") ? "bg-flame-50 text-flame-800" : "bg-plaster text-ink")}>وبلاگ</Link>
-                  <Link href="/account" aria-current={active("/account") ? "page" : undefined} onClick={() => setOpen(false)} className={cn("rounded-card px-3 py-2.5 text-center text-sm font-semibold", active("/account") ? "bg-flame-50 text-flame-800" : "bg-plaster text-ink")}>حساب من</Link>
-                </div>
-              </nav>
+              <MobileMenuNavigation
+                tree={tree}
+                pathname={pathname}
+                onNavigate={() => setOpen(false)}
+              />
             </Drawer.Body>
           </Drawer.Dialog>
         </Drawer.Content>
