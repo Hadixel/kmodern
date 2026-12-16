@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCart } from "@/cart/components/cart-provider";
 import { toFaDigits } from "@kmodern/contracts/format";
+import { cn } from "@kmodern/ui";
 
 function CartIcon() {
   return (
@@ -16,15 +17,20 @@ function CartIcon() {
 
 /*
  * Cart trigger — nav icon on all sizes (Showcase stroke set). The count
- * badge carries the single flame spark.
+ * badge carries the single flame spark. `className` lets the mobile bottom
+ * bar give it the same touch target as its neighbours without forking the
+ * icon or the count.
  */
-export function CartButton() {
+export function CartButton({ className }: { className?: string }) {
   const { count } = useCart();
   return (
     <Link
       href="/cart"
       aria-label="سبد خرید"
-      className="relative flex size-9 items-center justify-center rounded-card text-ink transition-colors hover:bg-flame-50 hover:text-flame-700"
+      className={cn(
+        "relative flex size-9 items-center justify-center rounded-card text-ink transition-colors hover:bg-flame-50 hover:text-flame-700",
+        className,
+      )}
     >
       <CartIcon />
       {count > 0 && (

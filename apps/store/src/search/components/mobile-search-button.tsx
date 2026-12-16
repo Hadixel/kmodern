@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@kmodern/ui";
 import MobileSearchModal from "@/search/components/mobile-search-modal";
 
 function SearchIcon() {
@@ -16,8 +17,9 @@ function SearchIcon() {
    its inline input; this is the single search entry on phones. Hand-rolled
    like the account/cart triggers beside it: inside a HeroUI Button the
    `.button svg` rule shrank the icon to 20px while its 36px neighbours kept
-   24px, so the row read uneven. Same box, same icon size, same classes. */
-export default function MobileSearchButton() {
+   24px, so the row read uneven. Same box, same icon size, same classes.
+   `className` lets the mobile bottom bar give it its own touch target. */
+export default function MobileSearchButton({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -25,7 +27,10 @@ export default function MobileSearchButton() {
         type="button"
         aria-label="جستجو"
         onClick={() => setOpen(true)}
-        className="flex size-9 items-center justify-center rounded-card text-ink transition-colors hover:bg-flame-50 hover:text-flame-700 lg:hidden"
+        className={cn(
+          "flex size-9 items-center justify-center rounded-card text-ink transition-colors hover:bg-flame-50 hover:text-flame-700 lg:hidden",
+          className,
+        )}
       >
         <SearchIcon />
       </button>

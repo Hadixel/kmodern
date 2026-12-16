@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { cn } from "@kmodern/ui";
 import AuthModal from "@/account/components/auth-modal";
 
 function UserIcon() {
@@ -12,18 +13,24 @@ function UserIcon() {
   );
 }
 
+const TRIGGER_CLASS =
+  "flex size-9 items-center justify-center rounded-card text-ink transition-colors hover:bg-flame-50 hover:text-flame-700";
+
 /*
  * AccountButton — profile icon on all sizes. Logged in → link to /account.
- * Logged out → renders the shared auth modal's real trigger.
+ * Logged out → renders the shared auth modal's real trigger. `className`
+ * lets the mobile bottom bar size the touch target to its own row.
  */
-export default function AccountButton({ loggedIn }: { loggedIn: boolean }) {
+export default function AccountButton({
+  loggedIn,
+  className,
+}: {
+  loggedIn: boolean;
+  className?: string;
+}) {
   if (loggedIn) {
     return (
-      <Link
-        href="/account"
-        aria-label="حساب من"
-        className="flex size-9 items-center justify-center rounded-card text-ink transition-colors hover:bg-flame-50 hover:text-flame-700"
-      >
+      <Link href="/account" aria-label="حساب من" className={cn(TRIGGER_CLASS, className)}>
         <UserIcon />
       </Link>
     );
@@ -33,7 +40,7 @@ export default function AccountButton({ loggedIn }: { loggedIn: boolean }) {
     <AuthModal
       onClose={() => undefined}
       triggerLabel="ورود / ثبت‌نام"
-      triggerClassName="flex size-9 items-center justify-center rounded-card text-ink transition-colors hover:bg-flame-50 hover:text-flame-700"
+      triggerClassName={cn(TRIGGER_CLASS, className)}
       trigger={<UserIcon />}
     />
   );

@@ -20,8 +20,9 @@
       /* Below lg the navigation lives at the bottom of the screen, so nothing
          sticks under it. The announcement bar still scrolls away at the top. */
       --store-header-offset: 0px;
-      /* Row (56px) plus the home-indicator inset on phones that report one. */
-      --mobile-bottom-nav-height: calc(3.5rem + env(safe-area-inset-bottom));
+      /* Row (64px) plus its gap from the screen edge and the home-indicator
+         inset on phones that report one. */
+      --mobile-bottom-nav-height: calc(5rem + env(safe-area-inset-bottom));
     }
   }
 

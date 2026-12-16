@@ -11,6 +11,7 @@ import MobileSearchButton from "@/search/components/mobile-search-button";
 import SearchBar from "@/search/components/search-bar";
 import { ShimmerImage } from "@/components/shimmer-image";
 import { CategoryNavLink } from "@/components/category-nav-link";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 
 /*
  * Main navigation — Digikala-style anatomy, RTL: menu trigger (mobile) and
@@ -45,10 +46,9 @@ export async function SiteHeader() {
         </div>
       </div>
 
-    <header className="hidden bg-canvas lg:sticky lg:top-0 lg:z-40 lg:block">
-      {/* Single-row nav — menu(mobile) + logo + search field at the start
-          (right, RTL), account/cart icons at the far end (Digikala anatomy) */}
-      <div className="border-b border-flame-100">
+    <header className="bg-canvas lg:sticky lg:top-0 lg:z-40">
+      {/* Desktop row — the category rail and inline search are desktop-only. */}
+      <div className="hidden border-b border-flame-100 lg:block">
         <div className="relative mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4 lg:h-12">
           <div className="lg:hidden">
             <MobileMenu tree={mobile?.tree ?? []} />
@@ -79,19 +79,10 @@ export async function SiteHeader() {
         {/* Category row — mega dropdown surface, subtle cobalt hairline separated */}
         <CategoryNav />
       </div>
-    </header>
 
-    {/* Mobile navigation lives at the bottom of the screen, photo-app style. It
-        owns the same controls the desktop row carries: menu, mark, search,
-        account and cart. The safe-area padding keeps it clear of the home
-        indicator on phones that report one. */}
-    <nav
-      aria-label="ناوبری موبایل"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-flame-100 bg-canvas pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(17,17,17,0.06)] lg:hidden"
-    >
-      <div className="relative mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4">
-        <MobileMenu tree={mobile?.tree ?? []} />
-
+      {/* Phone header — just the mark, in the page flow rather than pinned, so
+          it scrolls away and leaves the screen to the catalogue. */}
+      <div className="flex h-14 items-center justify-center border-b border-flame-100 lg:hidden">
         <Link href="/" aria-label={storeName} className="flex shrink-0 items-center">
           <Image
             src="/icons/logo.png"
@@ -99,17 +90,15 @@ export async function SiteHeader() {
             width={48}
             height={48}
             priority
-            className="size-9"
+            className="size-10"
           />
         </Link>
-
-        <div className="ms-auto flex items-center gap-1">
-          <MobileSearchButton />
-          <AccountButton loggedIn={!!me} />
-          <CartButton />
-        </div>
       </div>
-    </nav>
+    </header>
+
+    {/* The phone's own navigation: a floating capsule with the five places a
+        shopper moves between. Fixed; the mark above is not. */}
+    <MobileBottomNav tree={mobile?.tree ?? []} loggedIn={!!me} />
     </>
   );
 }

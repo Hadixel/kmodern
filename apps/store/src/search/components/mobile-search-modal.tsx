@@ -31,7 +31,7 @@ export default function MobileSearchModal({ open, onClose }: { open: boolean; on
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 md:hidden" onClick={onClose} role="dialog" aria-modal="true" aria-label="جستجو">
+    <div className="fixed inset-0 z-50 bg-black/45 lg:hidden" onClick={onClose} role="dialog" aria-modal="true" aria-label="جستجو">
       <div className="h-full overflow-y-auto bg-canvas px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2">
           <Input
