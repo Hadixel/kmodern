@@ -7,10 +7,10 @@ import { StoreAddressCopy } from "@/components/store-address-copy";
 
 /*
  * Footer — ink surface, RTL. The start (right) column carries identity plus the
- * contact channels the owner actually configured; link groups sit beside it in
- * equal-width columns. `store.contact` is a free-text field, so channels are
- * parsed out of it and a channel renders only when it carries a real target —
- * a bare "واتساپ تلگرام" note must never become a dead `tel:` link.
+ * contact channels the owner actually configured; balanced link groups sit
+ * beside it. `store.contact` is a free-text field, so channels are parsed out
+ * of it and a channel renders only when it carries a real target — a bare
+ * "واتساپ تلگرام" note must never become a dead `tel:` link.
  *
  * The link groups are one read from the gateway: the menu's own links, the ones pointing at a page
  * with nothing published on them already removed, and the root categories. It used to read the menu,
@@ -27,31 +27,34 @@ export async function SiteFooter() {
   ]);
   const channels = parseChannels(contact);
 
-  const groups: Array<{ title: string; links: Array<{ href: string; label: string }> }> = [];
-  if (footer.links.length > 0 && footer.name) {
-    groups.push({ title: footer.name, links: footer.links });
-  }
+  const groups: Array<{
+    id: string;
+    title: string;
+    links: Array<{ href: string; label: string }>;
+  }> = [
+    {
+      id: "footer-quick-links",
+      title: "پیوندهای سریع",
+      links: [
+        ...footer.links,
+        { href: "/account", label: "حساب من" },
+        { href: "/orders", label: "سفارش‌های من" },
+        { href: "/cart", label: "سبد خرید" },
+        { href: "/blog", label: "وبلاگ" },
+      ],
+    },
+  ];
   if (footer.categories.length > 0) {
     groups.push({
+      id: "footer-categories",
       title: "دسته‌بندی‌ها",
       links: footer.categories,
     });
   }
-  groups.push({
-    title: "حساب و خرید",
-    links: [
-      { href: "/account", label: "حساب من" },
-      { href: "/orders", label: "سفارش‌های من" },
-      { href: "/cart", label: "سبد خرید" },
-      { href: "/blog", label: "وبلاگ" },
-    ],
-  });
 
   return (
     <footer className="mt-16 w-full border-t-2 border-flame-600 bg-ink text-white">
-      {/* Identity band (start/right) then an equal-width link band; the two
-          sit side by side only from lg, where a split column would strand one
-          of them. */}
+      {/* Identity band (start/right) and a centered, balanced link band. */}
       <div className="mx-auto grid max-w-[1600px] gap-x-8 gap-y-8 px-4 py-8 sm:grid-cols-2 sm:gap-y-10 sm:py-14 lg:grid-cols-12 lg:gap-y-12">
         <div className="sm:col-span-2 lg:col-span-5 lg:pe-6">
           <Link href="/" className="inline-flex items-center gap-2.5 font-display text-xl font-black transition-colors hover:text-flame-200">
@@ -138,11 +141,14 @@ export async function SiteFooter() {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:col-span-2 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-10 lg:col-span-7">
+        <nav
+          aria-label="پیوندهای پاورقی"
+          className="grid grid-cols-2 gap-x-4 gap-y-6 sm:col-span-2 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:col-span-7"
+        >
           {groups.map((group) => (
-            <FooterGroup key={group.title} title={group.title}>
-              {group.links.map((link) => (
-                <li key={link.href}>
+            <FooterGroup key={group.id} id={group.id} title={group.title}>
+              {group.links.map((link, index) => (
+                <li key={`${link.href}-${index}`}>
                   <Link href={link.href} className="transition-colors hover:text-flame-300">
                     {link.label}
                   </Link>
@@ -150,7 +156,7 @@ export async function SiteFooter() {
               ))}
             </FooterGroup>
           ))}
-        </div>
+        </nav>
       </div>
 
       <div className="border-t border-white/10">
@@ -177,16 +183,27 @@ export async function SiteFooter() {
   );
 }
 
-function FooterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function FooterGroup({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="text-center last:odd:col-span-2 sm:last:odd:col-span-1">
-      <h2 className="mb-3 flex items-center justify-center gap-2 pb-1.5 text-xs font-bold text-white/60 sm:mb-5 sm:pb-3">
+    <section className="text-center" aria-labelledby={id}>
+      <h2
+        id={id}
+        className="mb-3 flex items-center justify-center gap-2 pb-1.5 text-xs font-bold text-white/60 sm:mb-5 sm:pb-3"
+      >
         <span aria-hidden className="h-px w-6 bg-flame-500/40" />
         {title}
         <span aria-hidden className="h-px w-6 bg-flame-500/40" />
       </h2>
       <ul className="space-y-2 text-sm text-white/70 sm:space-y-3.5">{children}</ul>
-    </div>
+    </section>
   );
 }
 
