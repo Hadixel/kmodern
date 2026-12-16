@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment happy-dom
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,7 +49,7 @@ describe("the full-screen Product gallery", () => {
   let root: Root;
 
   beforeEach(async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     document.documentElement.setAttribute("dir", "rtl");
     document.documentElement.setAttribute("lang", "fa");
     container = document.createElement("div");
@@ -64,6 +64,7 @@ describe("the full-screen Product gallery", () => {
     await act(async () => root.unmount());
     container.remove();
     document.body.innerHTML = "";
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
   });
 
   async function openGallery() {

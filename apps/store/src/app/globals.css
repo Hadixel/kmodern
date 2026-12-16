@@ -672,6 +672,14 @@
   }
 }
 
+/* Desktop keeps the sticky purchase panel and scrolls the phone navigation
+   away, so neither fixed bottom surface exists from 1024px up. The phone
+   layout below turns them back on. */
+.mobile-bottom-nav,
+.mobile-purchase-bar {
+  display: none;
+}
+
 /* From tablet up the feature list splits into columns so a long catalogue
    entry does not sprawl the whole way down the page. The spec table stays a
    single ruled column. */
@@ -727,6 +735,35 @@
 }
 
 @media (max-width: 1023px) {
+  .mobile-bottom-nav {
+    display: block;
+    position: fixed;
+    inset-inline: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    z-index: 40;
+  }
+  /* Ink ledge under the floating capsule: it spans exactly the footprint the
+     page reserves for the navigation, so a dark page ends in ink rather than
+     a white sliver behind or beneath the bezel. Negative layer keeps it under
+     the capsule's own paint, while the capsule's stacking context still puts
+     the ledge above page content. */
+  .mobile-bottom-nav::before {
+    content: "";
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    height: var(--mobile-bottom-nav-height);
+    background: var(--color-ink);
+    pointer-events: none;
+    z-index: -1;
+  }
+  .mobile-purchase-bar {
+    display: block;
+    position: fixed;
+    inset-inline: 0;
+    bottom: var(--mobile-bottom-nav-height);
+    z-index: 30;
+  }
   body:has(.mobile-purchase-bar),
   body:has(.checkout-mobile-surface) {
     padding-bottom: calc(var(--mobile-bottom-nav-height) + 5.5rem);
