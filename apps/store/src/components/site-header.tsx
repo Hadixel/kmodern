@@ -80,18 +80,21 @@ export async function SiteHeader() {
         <CategoryNav />
       </div>
 
-      {/* Phone header — just the mark, in the page flow rather than pinned, so
-          it scrolls away and leaves the screen to the catalogue. */}
+      {/* Phone header — the mark paired with the store name, in the page flow rather than pinned,
+          so it scrolls away and leaves the screen to the catalogue. The lockup is the row's only
+          content, so it stays centred; the name shrinks and truncates rather than pushing the row
+          past a narrow viewport, and the square source keeps the mark undistorted. */}
       <div className="flex h-14 items-center justify-center border-b border-flame-100 lg:hidden">
-        <Link href="/" aria-label={storeName} className="flex shrink-0 items-center">
+        <Link href="/" aria-label={storeName} className="flex min-w-0 max-w-full items-center gap-2">
           <Image
             src="/icons/logo.png"
-            alt={storeName}
+            alt=""
             width={48}
             height={48}
             priority
-            className="size-10"
+            className="size-10 shrink-0"
           />
+          <span className="min-w-0 truncate">{storeName}</span>
         </Link>
       </div>
     </header>
