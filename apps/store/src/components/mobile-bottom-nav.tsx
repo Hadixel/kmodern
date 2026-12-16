@@ -34,8 +34,10 @@ function tone(active: boolean): string {
 /*
  * The phone navigation, drawn as a floating capsule rather than a full-width
  * bar: the same five destinations a shopper moves between, held a little off
- * the screen edges so the page shows through around it. The logo stays in the
- * header above and scrolls away with the page; only this rail is fixed.
+ * the screen edges. Its ink ledge (`globals.css`, `.mobile-bottom-nav::before`)
+ * fills the footprint the page reserves at the viewport edge, so the capsule
+ * never floats over a white sliver at the end of a dark page. The logo stays in
+ * the header above and scrolls away with the page; only this rail is fixed.
  */
 export function MobileBottomNav({
   tree,
@@ -60,7 +62,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="ناوبری موبایل"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 lg:hidden"
+      className="mobile-bottom-nav"
     >
       <div className="mx-auto flex h-16 max-w-md items-center justify-around rounded-pill border border-flame-100/90 bg-canvas/95 px-2 shadow-[0_12px_40px_rgba(17,17,17,0.18)] backdrop-blur-xl">
         <Link

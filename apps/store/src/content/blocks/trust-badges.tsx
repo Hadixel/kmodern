@@ -19,13 +19,16 @@ export function TrustBadgesBlock({ block }: BlockRendererProps) {
           strip is not a content rail, so nothing here should scroll. */}
       <div className="mx-auto grid max-w-[1600px] grid-cols-2 justify-items-center gap-x-4 gap-y-5 px-4 py-6 md:grid-cols-4 md:gap-6 md:py-10">
         {p.items.map((it, i) => (
-          <div key={i} className="flex items-center justify-center gap-2.5">
+          <div
+            key={i}
+            className="grid w-full max-w-[14rem] grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-2.5 md:grid-cols-[2.5rem_minmax(0,1fr)]"
+          >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-flame-50 text-flame-700 ring-1 ring-flame-200/70 md:size-10">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 {icons[it.icon ?? ""] ?? icons.shield}
               </svg>
             </span>
-            <span className="text-center text-xs font-bold leading-snug text-ink md:text-sm">{it.label}</span>
+            <span className="min-w-0 text-start text-xs font-bold leading-snug text-ink md:text-sm">{it.label}</span>
           </div>
         ))}
       </div>
