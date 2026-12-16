@@ -298,7 +298,7 @@ export function ProductBuyBox({
       )}
 
       {selected?.available && (
-        <div className="mobile-purchase-bar product-mobile-bar fixed inset-x-0 bottom-[var(--mobile-bottom-nav-height)] z-30 border-t border-plaster bg-canvas/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(17,17,17,0.08)] backdrop-blur-md lg:hidden">
+        <div className="mobile-purchase-bar product-mobile-bar border-t border-plaster bg-canvas/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(17,17,17,0.08)] backdrop-blur-md">
           <div className="mx-auto flex max-w-lg flex-col gap-2.5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate text-xs text-ash">{productName}</span>
