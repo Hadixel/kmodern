@@ -20,6 +20,10 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { sortBlackVariantFirst } from "../common/variant-order.js";
 import {
+  categoryRootSlugMap,
+  orderProductsByCategoryPriority,
+} from "../common/product-order.js";
+import {
   cardDiscount,
   detailDiscount,
   resolveProductDiscounts,
@@ -186,18 +190,21 @@ export class CatalogueService {
     sort?: CatalogueSortDto;
   }): Promise<CatalogueProduct[]> {
     const limit = opts.limit ?? CATALOGUE_PAGE_SIZE;
-
-    let categoryIds: string[] | undefined;
-    if (opts.categoryId) {
-      const children = await this.db.category.findMany({
-        where: { parentId: opts.categoryId },
-        select: { id: true },
-      });
-      categoryIds = [opts.categoryId, ...children.map((child) => child.id)];
-    }
-
     const priceSort =
       opts.sort === CatalogueSortDto.PriceAsc || opts.sort === CatalogueSortDto.PriceDesc;
+    // The priority order needs every matching product (to interleave the stove/sink/oven/hood
+    // buckets and still fill the page from the rest), and the category tree gives each product its
+    // root category. Price sorts keep their bounded window.
+    const needsCategories = !priceSort || Boolean(opts.categoryId);
+    const categories = needsCategories
+      ? await this.db.category.findMany({ select: { id: true, slug: true, parentId: true } })
+      : [];
+    const categoryIds = opts.categoryId
+      ? [
+          opts.categoryId,
+          ...categories.filter((child) => child.parentId === opts.categoryId).map((child) => child.id),
+        ]
+      : undefined;
 
     const products = await this.db.product.findMany({
       where: {
@@ -218,18 +225,22 @@ export class CatalogueService {
       },
       orderBy: { createdAt: "desc" },
       include: cardInclude,
-      take: priceSort ? Math.max(limit, 200) : limit,
+      take: priceSort ? Math.max(limit, 200) : undefined,
     });
 
     const cards = products.map((product) => this.toCard(product));
     const discounts = await this.cardDiscounts(cards);
-    const rows = cards.map((card) => ({
+    let rows = cards.map((card) => ({
       ...card,
       discount: discounts.get(card.id) ?? null,
     }));
-    if (opts.sort === CatalogueSortDto.PriceAsc) rows.sort((a, b) => a.price - b.price);
-    if (opts.sort === CatalogueSortDto.PriceDesc) rows.sort((a, b) => b.price - a.price);
-    return priceSort ? rows.slice(0, limit) : rows;
+    if (priceSort) {
+      if (opts.sort === CatalogueSortDto.PriceAsc) rows.sort((a, b) => a.price - b.price);
+      if (opts.sort === CatalogueSortDto.PriceDesc) rows.sort((a, b) => b.price - a.price);
+      return rows.slice(0, limit);
+    }
+    rows = orderProductsByCategoryPriority(rows, categoryRootSlugMap(categories));
+    return rows.slice(0, limit);
   }
 
   /**

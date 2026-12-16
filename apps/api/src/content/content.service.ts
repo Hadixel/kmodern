@@ -1,6 +1,10 @@
 import type { LinkRef } from "@kmodern/contracts";
 import { Inject, Injectable } from "@nestjs/common";
 import { sortBlackVariantFirst } from "../common/variant-order.js";
+import {
+  categoryRootSlugMap,
+  orderProductsByCategoryPriority,
+} from "../common/product-order.js";
 import { cardDiscount, resolveProductDiscounts } from "../discounts/product-discounts.js";
 import { DATA_CLIENT } from "../prisma/data-client.token.js";
 import type { createPrismaClient } from "../prisma/index.js";
@@ -84,6 +88,8 @@ export class ContentService {
     limit: number;
     categoryId?: string;
     collectionId?: string;
+    /** Default true: storefront product blocks lead with stoves, sinks, ovens and hoods. */
+    applyCategoryPriority?: boolean;
   }): Promise<HomeProduct[]> {
     // A category filter covers the whole two-level subtree, which is the rule the storefront
     // applied inline. Moving it here rather than dropping it is the point of the move: the client
@@ -97,31 +103,37 @@ export class ContentService {
       categoryIds = [opts.categoryId, ...children.map((c) => c.id)];
     }
 
-    const products = await this.db.product.findMany({
-      where: {
-        status: "PUBLISHED",
-        ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
-        ...(opts.collectionId
-          ? { collectionItems: { some: { collectionId: opts.collectionId } } }
-          : {}),
-      },
-      orderBy: { createdAt: "desc" },
-      include: {
-        category: { select: { id: true, name: true, slug: true } },
-        variants: {
-          where: { OR: [{ stock: { gt: 0 } }, { allowBackorder: true }] },
-          orderBy: { price: "asc" },
-          select: {
-            id: true,
-            colorName: true,
-            colorCode: true,
-            images: true,
-            price: true,
+    const applyPriority = opts.applyCategoryPriority !== false;
+    const [products, categories] = await Promise.all([
+      this.db.product.findMany({
+        where: {
+          status: "PUBLISHED",
+          ...(categoryIds ? { categoryId: { in: categoryIds } } : {}),
+          ...(opts.collectionId
+            ? { collectionItems: { some: { collectionId: opts.collectionId } } }
+            : {}),
+        },
+        orderBy: { createdAt: "desc" },
+        include: {
+          category: { select: { id: true, name: true, slug: true } },
+          variants: {
+            where: { OR: [{ stock: { gt: 0 } }, { allowBackorder: true }] },
+            orderBy: { price: "asc" },
+            select: {
+              id: true,
+              colorName: true,
+              colorCode: true,
+              images: true,
+              price: true,
+            },
           },
         },
-      },
-      take: opts.limit,
-    });
+        take: applyPriority ? undefined : opts.limit,
+      }),
+      applyPriority
+        ? this.db.category.findMany({ select: { id: true, slug: true, parentId: true } })
+        : Promise.resolve([]),
+    ]);
     const cards = products.map((p) => {
       const variants = sortBlackVariantFirst(p.variants);
       const prices = variants.map((v) => v.price);
@@ -146,17 +158,20 @@ export class ContentService {
         })),
       };
     });
+    const ordered = applyPriority
+      ? orderProductsByCategoryPriority(cards, categoryRootSlugMap(categories)).slice(0, opts.limit)
+      : cards;
 
-    // One discount query for the whole read, over the cards it just built — never one per product.
+    // One discount query for the whole read, over the cards it just built - never one per product.
     const discounts = await resolveProductDiscounts(
       this.db,
-      cards.map((card) => ({
+      ordered.map((card) => ({
         id: card.id,
         categoryId: card.category.id,
         price: card.price,
       })),
     );
-    return cards.map((card) => ({
+    return ordered.map((card) => ({
       ...card,
       discount: cardDiscount(discounts.get(card.id) ?? null, card.price),
     }));
@@ -183,7 +198,9 @@ export class ContentService {
    * because the rule only ever picks AUTOMATIC discounts.
    */
   async activeDeals(limit: number): Promise<HomeDeal[]> {
-    const products = await this.publishedProducts({ limit: 100 });
+    // Deals span the whole shop regardless of category priority, so they read the newest pool
+    // directly instead of the priority-ordered slice.
+    const products = await this.publishedProducts({ limit: 100, applyCategoryPriority: false });
     const deals = products.flatMap((product): HomeDeal[] =>
       product.discount === null
         ? []
