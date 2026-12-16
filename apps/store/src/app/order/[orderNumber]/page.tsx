@@ -2,16 +2,16 @@ import { currentCustomer } from "@/account/lib/customer-session";
 import { readMyOrderByNumber } from "@/orders/lib/my-orders";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { digitsOnly, formatJalali, formatJalaliDateTime, toFaDigits } from "@kmodern/contracts";
-import { formatCardNumber } from "@kmodern/contracts/format";
+import { formatJalali, formatJalaliDateTime, toFaDigits } from "@kmodern/contracts";
 import { settingKeys } from "@kmodern/contracts/setting-keys";
-import Link from "next/link";
 import PayButton from "@/orders/components/pay-button";
-import { CopyButton } from "@/components/copy-button";
+import { TransferAccountDetails } from "@/checkout/components/transfer-account-details";
 import { PageHeader } from "@/components/page-header";
 import { StatusNotice } from "@/components/status-notice";
 import { getSetting } from "@/lib/settings";
 import { ShimmerImage } from "@/components/shimmer-image";
+import { OrderBackLink } from "@/orders/components/order-back-link";
+import { formatOrderReference } from "@/orders/lib/order-reference";
 
 export const dynamic = "force-dynamic";
 
@@ -56,9 +56,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {banner && <div className="mb-5"><StatusNotice tone={banner.tone} role="status">{banner.text}</StatusNotice></div>}
 
       <PageHeader
-        title={`سفارش ${toFaDigits(order.orderNumber)}`}
+        title={`سفارش ${formatOrderReference(order.orderNumber)}`}
         description={`ثبت‌شده در ${formatJalali(new Date(order.placedAt))}`}
-        actions={<Link href="/orders" className="inline-flex min-h-11 items-center rounded-card border border-fog px-4 text-sm font-bold text-ink transition-colors hover:bg-plaster">همه سفارش‌ها</Link>}
+        actions={<OrderBackLink />}
       />
 
       {order.paymentMethod === "CARD_TO_CARD" && order.paymentStatus === "AWAITING" && (
@@ -70,44 +70,28 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </span>
           </div>
           <p className="mt-2 text-sm leading-7 text-flame-900">
-            مبلغ <span className="font-bold text-flame-950">{order.totalFormatted}</span> را به شماره کارت یا شماره شبای زیر واریز کنید و تصویر رسید را برای پشتیبانی ارسال فرمایید.
+            مبلغ <span className="font-bold text-flame-950">{order.totalFormatted}</span> را به شماره کارت یا شماره شبای زیر واریز کنید و{" "}
+            <strong className="font-bold text-flame-950">تصویر رسید را برای پشتیبانی ارسال فرمایید.</strong>
           </p>
 
-          <div className="mt-4 space-y-3">
-            {/* Card details */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-canvas p-4 shadow-sm border border-flame-100">
-              <div>
-                <div className="text-xs font-semibold text-ash">شماره کارت:</div>
-                <div className="mt-1 font-mono text-lg font-bold tracking-widest text-ink" dir="ltr">
-                  {formatCardNumber(c2cCard)}
-                </div>
-                <div className="mt-1 text-xs text-ash">
-                  نام صاحب حساب: {c2cHolder}{c2cHolder && c2cBank ? " — بانک: " : ""}{c2cBank}
-                </div>
-              </div>
-              <CopyButton value={digitsOnly(c2cCard) || c2cCard} label="کپی شماره کارت" />
-            </div>
-
-            {/* IBAN details */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-canvas p-4 shadow-sm border border-flame-100">
-              <div>
-                <div className="text-xs font-semibold text-ash">شماره شبا (IBAN):</div>
-                <div className="mt-1 font-mono text-base font-bold tracking-wider text-ink" dir="ltr">
-                  {c2cIban}
-                </div>
-                <div className="mt-1 text-xs text-ash">
-                  بانک: {c2cBank} — به‌نام: {c2cHolder}
-                </div>
-              </div>
-              <CopyButton value={c2cIban} label="کپی شماره شبا" />
-            </div>
+          <div className="mt-4">
+            <TransferAccountDetails
+              cardNumber={c2cCard}
+              iban={c2cIban}
+              cardDescription={`نام صاحب حساب: ${c2cHolder}${c2cHolder && c2cBank ? " — بانک: " : ""}${c2cBank}`}
+              ibanDescription={`بانک: ${c2cBank} — به‌نام: ${c2cHolder}`}
+            />
           </div>
 
           <div className="mt-5 rounded-card bg-canvas/80 p-4 border border-flame-200/80">
             <h3 className="text-xs font-bold text-flame-950 mb-2">راهنمای تأیید پرداخت و ارسال رسید:</h3>
             <ol className="list-decimal list-inside space-y-1.5 text-xs leading-6 text-flame-900">
               <li>مبلغ سفارش (<span className="font-bold">{order.totalFormatted}</span>) را دقیقاً واریز فرمایید.</li>
-              <li>تصویر فیش واریز یا شماره پیگیری را به همراه شماره سفارش (<span className="font-mono font-bold">{toFaDigits(order.orderNumber)}</span>) برای پشتیبانی ارسال کنید.</li>
+              <li className="text-sm leading-7">
+                <strong className="font-bold text-flame-950">
+                  تصویر فیش واریز یا شماره پیگیری را به همراه شماره سفارش (<span className="font-mono">{formatOrderReference(order.orderNumber)}</span>) برای پشتیبانی ارسال کنید.
+                </strong>
+              </li>
               {storeContact && <li className="font-bold text-flame-950 mt-1">راه‌های ارتباط با پشتیبانی جهت ارسال رسید: {storeContact}</li>}
             </ol>
           </div>
