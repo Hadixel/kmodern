@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Drawer } from "@heroui/react";
 import type { CategorySummary } from "@/types";
-import { toFaDigits } from "@kmodern/contracts/format";
 import { cn } from "@kmodern/ui";
 import { SortFieldset, type ListingSort } from "@/catalogue/components/listing-rail";
 
@@ -14,7 +13,6 @@ export function MobileFilterBar({
   action,
   sort,
   query,
-  count,
   sorts,
 }: {
   categories: CategorySummary[];
@@ -22,7 +20,6 @@ export function MobileFilterBar({
   action: string;
   sort?: ListingSort;
   query?: string;
-  count: number;
   sorts: Array<{ label: string; value: string; href: string; active: boolean }>;
 }) {
   const [open, setOpen] = useState(false);
@@ -47,13 +44,13 @@ export function MobileFilterBar({
     <Drawer isOpen={open} onOpenChange={setOpen}>
       {/*
         Below `lg`: one sticky bar in both states. At the top it is a
-        transparent two-tier block (trigger row + count/sort card); scrolled
+        transparent two-tier block (trigger row + sort card); scrolled
         it collapses to the compact single line under the header. The two
         tiers are one mounted subtree whose height animates
         (grid-template-rows 1fr -> 0fr), so the list below glides instead of
         jumping: the previous swap of two subtrees collapsed ~150px to
         ~60px in a single frame (measured 111px layout jump at 390px).
-        The compact count/sort strip crossfades in on the trigger row as
+        The compact sort strip crossfades in on the trigger row as
         the card collapses; visibility keeps the hidden tier out of the
         tab order in both states.
       */}
@@ -90,7 +87,7 @@ export function MobileFilterBar({
             </svg>
           </Drawer.Trigger>
 
-          {/* Compact count & sort strip: fades in as the card below collapses */}
+          {/* Compact sort strip: fades in as the card below collapses */}
           <div
             aria-hidden={!scrolled}
             className={cn(
@@ -98,10 +95,6 @@ export function MobileFilterBar({
               scrolled ? "visible translate-x-0 opacity-100" : "invisible pointer-events-none translate-x-2 opacity-0",
             )}
           >
-            <div className="flex shrink-0 items-center gap-1 text-[11px] font-bold text-flame-800">
-              <span className="size-1.5 rounded-full bg-flame-600" aria-hidden />
-              <span>{toFaDigits(count)} محصول</span>
-            </div>
             <div className="flex items-center gap-0.5 rounded-full border border-flame-100 bg-canvas p-0.5">
               {sorts.map((s) => (
                 <Link
@@ -132,10 +125,6 @@ export function MobileFilterBar({
         >
           <div className="min-h-0 overflow-hidden">
             <div className="mt-2.5 rounded-2xl border border-flame-100 bg-flame-50/30 p-3.5 shadow-2xs">
-              <div className="mb-2.5 flex items-center justify-start gap-1.5 text-xs font-bold text-flame-800">
-                <span className="size-2 rounded-full bg-flame-600" aria-hidden />
-                <span>{toFaDigits(count)} محصول</span>
-              </div>
               <div className="flex items-center justify-start gap-1 rounded-full border border-flame-100 bg-canvas p-1">
                 {sorts.map((s) => (
                   <Link

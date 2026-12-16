@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { toFaDigits } from "@kmodern/contracts/format";
 
 import type { CatalogueProduct } from "@/catalogue/lib/gateway-catalogue";
 import type { CategorySummary } from "@/types";
@@ -40,7 +39,6 @@ export function ProductListing({
   mobileViews?: boolean;
 }) {
   const pulse = listingPulse({
-    count: products.length,
     categories,
     activeSlug,
     query,
@@ -77,19 +75,12 @@ export function ProductListing({
         action={action}
         sort={sort}
         query={query}
-        count={pulse.count}
         sorts={pulse.sorts}
       />
 
-      {/* 
-        3. Desktop count, active filter chips & sort bar (hidden below lg)
-      */}
+      {/* 3. Desktop active filter chips & sort bar (hidden below lg) */}
       <div className="mb-6 hidden flex-col gap-3 rounded-card border border-flame-100 bg-flame-50/35 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 lg:flex">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-micro font-bold text-flame-800">
-            <span aria-hidden className="size-1.5 rounded-pill bg-flame-600" />
-            {toFaDigits(pulse.count)} محصول
-          </span>
           {pulse.chips.map((chip) => (
             <Link
               key={chip.key}
@@ -129,7 +120,6 @@ export function ProductListing({
           action={action}
           sort={sort}
           query={query}
-          count={products.length}
         />
         <div className="min-w-0">
           <ProductGrid

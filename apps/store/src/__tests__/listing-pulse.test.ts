@@ -9,14 +9,9 @@ const cats = [
   { id: "r2", name: "هود", slug: "hood", parentId: null },
 ] as CategorySummary[];
 
-const base = () => ({ count: 1, categories: cats, action: "/products" });
+const base = () => ({ categories: cats, action: "/products" });
 
 describe("listing pulse", () => {
-  it("reports the product count verbatim", () => {
-    const pulse = listingPulse({ ...base(), count: 24 });
-    expect(pulse.count).toBe(24);
-  });
-
   it("produces no chips when no filter is active", () => {
     const pulse = listingPulse({ ...base() });
     expect(pulse.chips).toEqual([]);

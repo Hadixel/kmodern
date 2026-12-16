@@ -1,6 +1,5 @@
 "use client";
 
-import { toFaDigits } from "@kmodern/contracts/format";
 import { cn } from "@kmodern/ui";
 import type { CategorySummary } from "@/types";
 import { SORTS, type ListingSort } from "@/catalogue/components/sort-options";
@@ -68,8 +67,7 @@ export function SortFieldset({
 /*
  * ListingFilterRail — the listing page's right-hand column: one card holding
  * sort and the category tree. It replaces the bare CategorySidebar plus the
- * header's select+Apply pair; the count is the same `products.length` the
- * page header already prints, so no extra gateway call.
+ * header's select+Apply pair.
  */
 export function ListingFilterRail({
   categories,
@@ -77,14 +75,12 @@ export function ListingFilterRail({
   action,
   sort,
   query,
-  count,
 }: {
   categories: CategorySummary[];
   activeSlug?: string;
   action: string;
   sort?: ListingSort;
   query?: string;
-  count: number;
 }) {
   /* The rail is a tree, not a list: each root owns its sub-categories, built
      here from the gateway's flat list because the disclosure is the only state
@@ -107,12 +103,7 @@ export function ListingFilterRail({
   return (
     <aside className="store-sticky hidden h-[calc(100dvh-var(--store-header-offset)-2.5rem)] w-full overflow-y-auto self-start me-4 lg:block">
       <div className="flex h-full flex-col rounded-card border border-flame-100 bg-canvas p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-sm font-black text-ink">فیلتر و مرتب‌سازی</span>
-          <span className="rounded-pill bg-flame-50 px-2.5 py-0.5 text-micro font-bold text-flame-700 ring-1 ring-flame-200/70">
-            {toFaDigits(count)} محصول
-          </span>
-        </div>
+        <div className="mb-3 text-sm font-black text-ink">فیلتر و مرتب‌سازی</div>
         <SortFieldset action={action} sort={sort} query={query} />
         <div className="my-4 border-t border-flame-100" />
         <div className="mb-2 text-sm font-black text-ink">دسته‌بندی‌ها</div>

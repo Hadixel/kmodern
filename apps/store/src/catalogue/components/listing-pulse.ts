@@ -17,7 +17,6 @@ export interface ListingPulseSort {
 }
 
 export interface ListingPulseInput {
-  count: number;
   categories: CategorySummary[];
   activeSlug?: string;
   query?: string;
@@ -26,7 +25,6 @@ export interface ListingPulseInput {
 }
 
 export interface ListingPulse {
-  count: number;
   chips: ListingPulseChip[];
   sorts: ListingPulseSort[];
 }
@@ -40,7 +38,7 @@ function paramsOf(entries: Array<[string, string | undefined]>): string {
 }
 
 export function listingPulse(input: ListingPulseInput): ListingPulse {
-  const { count, categories, activeSlug, query, sort, action } = input;
+  const { categories, activeSlug, query, sort, action } = input;
   const normalizedSort = sort ?? "newest";
   const preserveSort = normalizedSort === "newest" ? undefined : normalizedSort;
 
@@ -85,5 +83,5 @@ export function listingPulse(input: ListingPulseInput): ListingPulse {
     };
   });
 
-  return { count, chips, sorts };
+  return { chips, sorts };
 }
