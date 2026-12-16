@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@heroui/react";
 import { useCart } from "@/cart/components/cart-provider";
+import { enrichCart } from "@/cart/lib/enrich-cart";
 import {
   ADDRESS_LINE_MIN_LENGTH,
   isCheckoutAddressComplete,
@@ -112,16 +113,8 @@ export default function CheckoutClient({
     }
     let cancelled = false;
     setCartError(null);
-    fetch("/api/cart/enrich", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(lines),
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error("cart-enrich");
-        return response.json();
-      })
-      .then((json: { lines: Line[]; subtotal: number; rejectedVariantIds?: string[] }) => {
+    enrichCart<Line>(lines)
+      .then((json) => {
         if (cancelled) return;
         if (json.rejectedVariantIds?.length) {
           json.rejectedVariantIds.forEach((variantId) => remove(variantId));

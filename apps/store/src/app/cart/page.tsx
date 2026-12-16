@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "@/cart/components/cart-provider";
+import { enrichCart } from "@/cart/lib/enrich-cart";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { QuantityStepper } from "@/cart/components/quantity-stepper";
@@ -73,16 +74,8 @@ export default function CartPage() {
     }
     setError(null);
 
-    fetch("/api/cart/enrich", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(lines),
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error("cart-enrich");
-        return response.json();
-      })
-      .then((json: { lines: Line[]; subtotal: number; rejectedVariantIds?: string[] }) => {
+    enrichCart<Line>(lines)
+      .then((json) => {
         if (cancelled) return;
         if (json.rejectedVariantIds?.length) {
           json.rejectedVariantIds.forEach((variantId) => remove(variantId));
