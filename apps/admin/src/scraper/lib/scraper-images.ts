@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { basename, dirname, extname, join, resolve, sep } from "node:path";
+import { dirname, extname, join, resolve, sep } from "node:path";
 import { fetchAsset, imageExtensionForContentType } from "@kmodern/scraper-core";
+import { imageMatchesColor } from "@kmodern/scraper-core/color-images";
 import { uploadScrapedImage } from "@/scraper/lib/scraper-image-upload";
 import type { ScraperCatalogItem } from "@/scraper/lib/scraper-types";
 
@@ -67,15 +68,6 @@ function contentTypeFor(extension: string): string {
           : "image/jpeg";
 }
 
-function sourceName(source: string | undefined): string {
-  if (!source) return "";
-  try {
-    return isHttpUrl(source) ? basename(new URL(source).pathname) : basename(source);
-  } catch {
-    return basename(source);
-  }
-}
-
 function imageEntries(item: ScraperCatalogItem): ImageEntry[] {
   return item.image.map((local, index) => ({
     local,
@@ -84,15 +76,11 @@ function imageEntries(item: ScraperCatalogItem): ImageEntry[] {
 }
 
 function imagesForColor(entries: ImageEntry[], color: ColorToken): ImageEntry[] {
-  const classified = entries.map((entry) => {
-    const name = sourceName(entry.remote ?? entry.local).toLowerCase();
-    const token = COLOR_TOKENS.find((candidate) => name.includes(candidate));
-    return { entry, token };
-  });
-  const tagged = classified.filter((item) => item.token === color);
-  const shared = classified.filter((item) => !item.token).map((item) => item.entry);
-  if (!tagged.length) return classified.some((item) => item.token) ? shared : entries;
-  return [...shared, ...tagged.map((item) => item.entry)];
+  // Only images that actually name this colour belong to the variant. Untagged source shots used
+  // to be shared with every colour and, when nothing matched, the whole gallery was assigned to
+  // every colour — which is how a steel variant ended up showing a black appliance. A colour with
+  // no matching photo gets an empty gallery instead of a borrowed one.
+  return entries.filter((entry) => imageMatchesColor(entry.remote ?? entry.local ?? "", color));
 }
 
 function variantKey(slug: string, color: string): string {

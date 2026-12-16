@@ -1,0 +1,44 @@
+name: Repair variant colour images (temporary)
+
+# One-off production run of apps/api/seed/fix-variant-images.ts after a deploy has synced it to the
+# server. Dry-run by default; tick `apply` to write. This workflow is temporary and is removed once
+# the catalogue has been repaired and verified.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Write the repair (leave unchecked for a dry run)"
+        type: boolean
+        default: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Run the repair
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          ssh "$SERVER_USER@$SERVER_HOST" "bash -s -- '$APPLY'" <<'EOF'
+          set -euo pipefail
+          APPLY="$1"
+          cd /var/www/kmodern/apps/api
+          if [ "$APPLY" = "true" ]; then
+            pnpm exec tsx seed/fix-variant-images.ts --apply
+          else
+            pnpm exec tsx seed/fix-variant-images.ts
+          fi
+          EOF

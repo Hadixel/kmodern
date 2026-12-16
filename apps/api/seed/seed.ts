@@ -12,6 +12,7 @@ import { db } from "../src/prisma/index.js";
 import { readFileSync } from "node:fs";
 import { dirname, join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assignImagesToColorVariants } from "@kmodern/scraper-core/color-images";
 import slugifyPkg from "slugify";
 
 const slugify = (s: string) =>
@@ -70,7 +71,6 @@ const FA_SUBS: Record<string, string> = {
 
 // Persian display names + finish hex for Color dots (CONTEXT.md: Color is
 // the named finish — استیل، مشکی); tokens stay Latin for image paths/SKUs.
-const COLOR_TOKENS = ["black", "white", "gray", "beige", "silver", "steel"];
 const FA_COLORS: Record<string, string> = {
   black: "مشکی",
   white: "سفید",
@@ -202,21 +202,15 @@ async function seedCatalog(prisma: ReturnType<typeof db>) {
       })
     ).id;
 
-    // split images by color token; shared/unmatched go to every variant (013)
-    // Emit the canonical 013 URL convention directly (products/{slug}/variant-{color}/img-N)
-    // so a bare db:seed never re-clobbers URLs that db:images rewrote.
-    const byColor: Record<string, string[]> = {};
-    const shared: string[] = [];
-    for (const img of prod.image) {
-      const base = basenameStripped(img);
-      const match = COLOR_TOKENS.find((t) => base.includes(t));
-      if (match) (byColor[match] ??= []).push(img);
-      else shared.push(img);
-    }
+    // Assign each source image to the colour its filename actually names; a colour with no
+    // matching shot gets none rather than a shared/primary fallback. Emit the canonical 013 URL
+    // convention directly (products/{slug}/variant-{color}/img-N) so a bare db:seed never
+    // re-clobbers URLs that db:images rewrote.
+    const byColor = assignImagesToColorVariants(prod.image, prod.colors);
 
     for (const color of prod.colors) {
       const key = color.toLowerCase();
-      const images = [...shared, ...(byColor[key] ?? [])].map(
+      const images = (byColor[color] ?? []).map(
         (src, i) => `/products/${prod.slug}/variant-${key}/img-${i + 1}${extname(src) || ".jpg"}`,
       );
       const sku = `${(prod.brand ?? "BRAND").toUpperCase()}-${prod._id}-${key.toUpperCase()}`;
@@ -267,11 +261,6 @@ async function seedCatalog(prisma: ReturnType<typeof db>) {
   console.log(
     `seeded ${Object.keys(roots).length} roots, ${Object.keys(cats).length} subcats, ${catalog.length} products, ${variantCount} variants`,
   );
-}
-
-function basenameStripped(p: string) {
-  const base = p.split("/").pop() ?? p;
-  return base.replace(extname(base), "");
 }
 
 function specType(v: string): string {

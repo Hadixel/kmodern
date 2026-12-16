@@ -107,6 +107,16 @@ export {
   SCRAPER_SOURCE_OPTIONS,
   type ScraperSourceOption,
 } from "./source-options";
+export {
+  assignImagesToColorVariants,
+  canonicalColorToken,
+  imageColorTokens,
+  imageMatchesColor,
+  repairVariantImages,
+  type ColorToken,
+  type VariantImageInput,
+  type VariantImageRepair,
+} from "./color-images";
 export type {
   ScrapeRecord,
   RefinedProduct,

@@ -5,9 +5,10 @@
 // Run: pnpm --filter @kmodern/api db:images
 import "dotenv/config";
 import { mkdirSync, copyFileSync, existsSync, writeFileSync } from "node:fs";
-import { dirname, join, extname, basename } from "node:path";
+import { dirname, join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
+import { assignImagesToColorVariants } from "@kmodern/scraper-core/color-images";
 import { db } from "../src/prisma/index.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -19,7 +20,6 @@ const catalog = JSON.parse(readFileSync(join(HERE, "catalog.json"), "utf8")) as 
   image: string[];
 }>;
 
-const COLOR_TOKENS = ["black", "white", "gray", "beige", "silver", "steel"];
 const PUBLIC_DIR = join(ROOT, "apps/store/public/products");
 
 async function materializeImage(src: string, dest: string): Promise<void> {
@@ -41,17 +41,10 @@ async function main() {
     let copied = 0;
     for (const prod of catalog) {
       const slug = prod.slug;
-      const byColor: Record<string, string[]> = {};
-      const shared: string[] = [];
-      for (const img of prod.image) {
-        const base = basename(img).replace(extname(img), "");
-        const match = COLOR_TOKENS.find((t) => base.includes(t));
-        if (match) (byColor[match] ??= []).push(img);
-        else shared.push(img);
-      }
+      const byColor = assignImagesToColorVariants(prod.image, prod.colors);
       for (const color of prod.colors) {
         const key = color.toLowerCase();
-        const images = [...shared, ...(byColor[key] ?? [])];
+        const images = byColor[color] ?? [];
         const sku = `${prod._id ? "DATEES" : "BRAND"}-${prod._id}-${key.toUpperCase()}`;
         const urls = images.map((src, i) => {
           const ext = extname(src) || ".jpg";

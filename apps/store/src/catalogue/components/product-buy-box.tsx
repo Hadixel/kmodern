@@ -62,9 +62,10 @@ export function ProductBuyBox({
     selected && discount && typeof discount.variantPrices[selected.id] === "number"
       ? { price: discount.variantPrices[selected.id], label: discount.label }
       : null;
-  // Every variant's shots, de-duplicated, in variant order — the rail shows all
-  // colours; the dots only choose which shot the main stage opens on.
-  const allImages = useMemo(() => [...new Set(variants.flatMap((v) => v.images))], [variants]);
+  // The selected colour owns the gallery. A variant with no photo of its own
+  // shows the empty placeholder rather than borrowing another colour's shot;
+  // the union of every variant's images used to leak black photos into steel.
+  const variantImages = useMemo(() => selected?.images ?? [], [selected]);
   const maxQuantity = selected?.allowBackorder ? 99 : Math.max(1, (selected?.stock ?? 0) - (selected?.reserved ?? 0));
   const lowStock = selected?.available && !selected.allowBackorder && selected.stock - selected.reserved <= 3;
   const descriptionText = description || "برای این محصول توضیح تکمیلی ثبت نشده است.";
@@ -116,8 +117,8 @@ export function ProductBuyBox({
       <div className="product-layout">
         <div className="product-media">
           <ProductGallery
-            images={allImages}
-            initialImage={selected?.images[0]}
+            images={variantImages}
+            initialImage={variantImages[0]}
             alt={productName}
           />
         </div>
