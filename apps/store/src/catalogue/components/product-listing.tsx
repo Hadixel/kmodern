@@ -6,6 +6,7 @@ import type { CategorySummary } from "@/types";
 import { cn } from "@kmodern/ui";
 
 import { type ListingSort } from "@/catalogue/components/sort-options";
+import { ListingChips } from "@/catalogue/components/listing-toolbar";
 import { ListingFilterRail } from "@/catalogue/components/listing-rail";
 import { listingPulse } from "@/catalogue/components/listing-pulse";
 import { MobileFilterBar } from "@/catalogue/components/mobile-filter-bar";
@@ -65,35 +66,21 @@ export function ProductListing({
       </div>
 
       {/* 
-        2. Mobile filter & sort bar:
-        - Compact and directly under title on mobile so products are visible first.
-        - Compacts into a narrow horizontal sticky line on scroll down.
+        2. Mobile filter & sort toolbar, one compact centered row under the
+        title. It sticks under the header and holds the active filter chips, so
+        the shopper never has to open the drawer to see what is filtering the
+        grid.
       */}
       <MobileFilterBar
         categories={categories}
         activeSlug={activeSlug}
-        action={action}
-        sort={sort}
-        query={query}
         sorts={pulse.sorts}
+        chips={pulse.chips}
       />
 
       {/* 3. Desktop active filter chips & sort bar (hidden below lg) */}
       <div className="mb-6 hidden flex-col gap-3 rounded-card border border-flame-100 bg-flame-50/35 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 lg:flex">
-        <div className="flex flex-wrap items-center gap-2">
-          {pulse.chips.map((chip) => (
-            <Link
-              key={chip.key}
-              href={chip.href}
-              className="inline-flex items-center gap-1 rounded-pill border border-flame-200 bg-flame-50 px-3 py-1 text-xs font-semibold text-flame-700 transition-[color,border-color,background-color,transform,scale] hover:border-flame-400 hover:bg-flame-100 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flame-700"
-            >
-              <span className="text-flame-500" aria-hidden>
-                ✕
-              </span>
-              {chip.label}
-            </Link>
-          ))}
-        </div>
+        <ListingChips chips={pulse.chips} />
         <span className="inline-flex flex-wrap items-center gap-1 rounded-pill border border-flame-100 bg-canvas p-1 sm:ms-auto">
           {pulse.sorts.map((s) => (
             <Link
