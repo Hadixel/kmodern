@@ -1,79 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Drawer } from "@heroui/react";
+
 import type { CategorySummary } from "@/types";
 import { cn } from "@kmodern/ui";
-import { SortFieldset, type ListingSort } from "@/catalogue/components/listing-rail";
+
+import type { ListingPulseChip, ListingPulseSort } from "@/catalogue/components/listing-pulse";
+import { MobileListingToolbar } from "@/catalogue/components/listing-toolbar";
 
 export function MobileFilterBar({
   categories,
   activeSlug,
-  action,
-  sort,
-  query,
   sorts,
+  chips,
 }: {
   categories: CategorySummary[];
   activeSlug?: string;
-  action: string;
-  sort?: ListingSort;
-  query?: string;
-  sorts: Array<{ label: string; value: string; href: string; active: boolean }>;
+  sorts: ListingPulseSort[];
+  chips: ListingPulseChip[];
 }) {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const roots = categories.filter((category) => !category.parentId);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      // Hysteresis: compact only once clearly past the header, expanded
-      // again only near the top. A single threshold flickers on touch
-      // scroll settling around the boundary — the bar swapping heights
-      // back and forth is worse than either state.
-      const y = window.scrollY;
-      setScrolled((prev) => (prev ? y > 60 : y > 120));
-    };
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   return (
     <Drawer isOpen={open} onOpenChange={setOpen}>
-      {/*
-        Below `lg`: one sticky bar in both states. At the top it is a
-        transparent two-tier block (trigger row + sort card); scrolled
-        it collapses to the compact single line under the header. The two
-        tiers are one mounted subtree whose height animates
-        (grid-template-rows 1fr -> 0fr), so the list below glides instead of
-        jumping: the previous swap of two subtrees collapsed ~150px to
-        ~60px in a single frame (measured 111px layout jump at 390px).
-        The compact sort strip crossfades in on the trigger row as
-        the card collapses; visibility keeps the hidden tier out of the
-        tab order in both states.
-      */}
-      <div
-        className={cn(
-          "sticky top-[var(--store-header-offset,57px)] z-30 -mx-3.5 px-3.5 transition-all duration-200 motion-reduce:transition-none lg:hidden",
-          scrolled
-            ? "mb-3 border-b border-flame-100 bg-canvas/95 py-2 shadow-2xs backdrop-blur-md"
-            : "mb-4 border-b border-transparent py-0",
-        )}
-      >
-        <div className="flex items-center justify-between gap-2.5">
+      <MobileListingToolbar
+        filterControl={
           <Drawer.Trigger
-            aria-label="فیلتر و مرتب‌سازی"
-            className={cn(
-              "flex shrink-0 items-center rounded-xl border border-flame-200/80 bg-flame-50/60 text-xs font-bold text-flame-700 shadow-2xs transition-all duration-200 motion-reduce:transition-none hover:border-flame-300 hover:bg-flame-50",
-              scrolled ? "h-8 gap-1.5 px-3" : "min-h-10 gap-2 px-4",
-            )}
+            aria-label="فیلتر و دسته‌بندی"
+            className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-flame-200/80 bg-flame-50/60 px-3 text-xs font-bold text-flame-700 shadow-2xs transition-colors hover:border-flame-300 hover:bg-flame-50"
           >
-            <span>فیلتر و مرتب‌سازی</span>
             <svg
-              width={scrolled ? 14 : 16}
-              height={scrolled ? 14 : 16}
+              width={14}
+              height={14}
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -85,67 +46,12 @@ export function MobileFilterBar({
               <line x1="8" y1="12" x2="20" y2="12" />
               <line x1="12" y1="17" x2="20" y2="17" />
             </svg>
+            <span>فیلتر</span>
           </Drawer.Trigger>
-
-          {/* Compact sort strip: fades in as the card below collapses */}
-          <div
-            aria-hidden={!scrolled}
-            className={cn(
-              "flex min-w-0 items-center gap-2 overflow-x-auto no-scrollbar transition-all duration-200 motion-reduce:transition-none",
-              scrolled ? "visible translate-x-0 opacity-100" : "invisible pointer-events-none translate-x-2 opacity-0",
-            )}
-          >
-            <div className="flex items-center gap-0.5 rounded-full border border-flame-100 bg-canvas p-0.5">
-              {sorts.map((s) => (
-                <Link
-                  key={s.value}
-                  href={s.href}
-                  tabIndex={scrolled ? undefined : -1}
-                  className={cn(
-                    "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all",
-                    s.active
-                      ? "bg-flame-50 text-flame-700 ring-1 ring-flame-200"
-                      : "text-ash hover:text-flame-700",
-                  )}
-                >
-                  {s.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Expanded card tier: collapses to nothing when compact */}
-        <div
-          aria-hidden={scrolled}
-          className={cn(
-            "grid transition-all duration-200 motion-reduce:transition-none",
-            scrolled ? "invisible grid-rows-[0fr] opacity-0" : "visible grid-rows-[1fr] opacity-100",
-          )}
-        >
-          <div className="min-h-0 overflow-hidden">
-            <div className="mt-2.5 rounded-2xl border border-flame-100 bg-flame-50/30 p-3.5 shadow-2xs">
-              <div className="flex items-center justify-start gap-1 rounded-full border border-flame-100 bg-canvas p-1">
-                {sorts.map((s) => (
-                  <Link
-                    key={s.value}
-                    href={s.href}
-                    tabIndex={scrolled ? -1 : undefined}
-                    className={cn(
-                      "rounded-full px-4 py-1.5 text-xs font-bold transition-all",
-                      s.active
-                        ? "bg-flame-50 text-flame-700 ring-1 ring-flame-200"
-                        : "text-ash hover:text-flame-700",
-                    )}
-                  >
-                    {s.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+        }
+        sorts={sorts}
+        chips={chips}
+      />
 
       {/* Filter Drawer Body */}
       <Drawer.Backdrop>
@@ -158,10 +64,6 @@ export function MobileFilterBar({
               <Drawer.CloseTrigger aria-label="بستن" />
             </Drawer.Header>
             <Drawer.Body>
-              <div className="mb-5">
-                <SortFieldset action={action} sort={sort} query={query} />
-              </div>
-              <div className="mb-4 border-t border-plaster" />
               <nav className="space-y-4">
                 <Link
                   href="/products"

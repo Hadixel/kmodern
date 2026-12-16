@@ -167,10 +167,17 @@ export const countdownProps = standardBlockProps.extend({
   link: linkRefSchema.optional(),
 });
 
+/**
+ * How many published posts the home page's teaser may draw.
+ *
+ * Five, because that is the most any public page of posts serves: the storefront's blog index pages
+ * at five, and the teaser reads the same public read. A block offered a sixth would promise the
+ * operator a card the read cannot deliver, and the sixth slot would be silently empty.
+ */
 export const blogTeaserProps = standardBlockProps.extend({
   title: z.string().optional(),
   tagId: z.string().optional(),
-  limit: z.number().int().min(1).max(6).default(3),
+  limit: z.number().int().min(1).max(5).default(3),
 });
 
 export const trustBadgesProps = standardBlockProps.extend({

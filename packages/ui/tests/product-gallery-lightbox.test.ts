@@ -18,7 +18,6 @@ const LABEL = {
   previous: "تصویر قبلی",
   next: "تصویر بعدی",
   zoom: "بزرگ\u200cنمایی تصویر",
-  close: "بستن",
 };
 
 /* Positioning utilities that would lift a control back out of the gallery

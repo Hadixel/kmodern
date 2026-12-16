@@ -11,13 +11,14 @@ import type {
   NavNode,
   NavPromo,
   PostDetail,
-  PostSummary,
+  PostListRead,
   SitemapEntry,
   SitemapRead,
   StorefrontFooter,
   TorobProductItem,
   TorobProductsResponse,
 } from "./dto/storefront.dto.js";
+import { BLOG_PAGE_SIZE } from "./dto/storefront.dto.js";
 
 type Db = PrismaClient;
 
@@ -157,15 +158,34 @@ export class StorefrontService {
 
   /* ---------- the blog ---------- */
 
-  /** The published posts, newest first, as the blog index draws them. */
-  async posts(limit: number): Promise<PostSummary[]> {
+  /**
+   * One page of published posts, with one lookahead row to signal whether the next page exists.
+   *
+   * The lookahead is the whole reason there is no count query: reading one row past the page answers
+   * "is there more?" for the price of a row, where `count()` would answer it for the price of the
+   * table. The ordering has an `id` tiebreak because `publishAt` is nullable and two posts can share
+   * a timestamp — without it the database may order those two either way between two pages, and a
+   * post would appear twice while another never appeared at all.
+   */
+  async posts(page: number, requestedLimit: number): Promise<PostListRead> {
+    const limit = Math.min(requestedLimit, BLOG_PAGE_SIZE);
     const rows = await this.db.post.findMany({
       where: { status: "PUBLISHED" },
-      orderBy: { publishAt: { sort: "desc", nulls: "last" } },
-      take: limit,
+      orderBy: [
+        { publishAt: { sort: "desc", nulls: "last" } },
+        { id: "desc" },
+      ],
+      skip: (page - 1) * limit,
+      take: limit + 1,
       select: { id: true, slug: true, title: true, excerpt: true, coverImage: true, publishAt: true },
     });
-    return rows.map((row) => ({ ...row, publishAt: row.publishAt?.toISOString() ?? null }));
+    return {
+      posts: rows.slice(0, limit).map((row) => ({
+        ...row,
+        publishAt: row.publishAt?.toISOString() ?? null,
+      })),
+      hasNextPage: rows.length > limit,
+    };
   }
 
   /**

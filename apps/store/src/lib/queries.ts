@@ -72,6 +72,11 @@ export interface PostDetail extends PostSummary {
   body: unknown;
 }
 
+export interface PublishedPostPage {
+  posts: PostSummary[];
+  hasNextPage: boolean;
+}
+
 export interface ProductDetail {
   id: string;
   slug: string;
@@ -189,6 +194,17 @@ export async function getPublishedPost(slug: string): Promise<PostDetail | null>
     if (error instanceof GatewayError && error.statusCode === 404) return null;
     throw error;
   }
+}
+
+/**
+ * One page of the published blog.
+ *
+ * Only the page number crosses the wire: the page size is the gateway's rule, and a second five
+ * written here would be a page size free to disagree with the one the gateway actually serves.
+ */
+export async function getPublishedPostPage(page: number): Promise<PublishedPostPage> {
+  const client = await gateway();
+  return client.get<PublishedPostPage>(`/storefront/posts?page=${page}`);
 }
 
 export async function getPublishedPosts(limit = 12) {

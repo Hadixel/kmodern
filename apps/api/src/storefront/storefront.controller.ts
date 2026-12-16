@@ -52,10 +52,10 @@ export class StorefrontController {
     return this.storefront.footer();
   }
 
-  /** The blog index, newest first, bounded by `limit`. */
+  /** The blog index, newest first, with a bounded page and a signal for the next one. */
   @Get("posts")
   async posts(@Query() query: PostListQueryDto): Promise<PostListRead> {
-    return { posts: await this.storefront.posts(query.limit) };
+    return this.storefront.posts(query.page, query.limit);
   }
 
   /**

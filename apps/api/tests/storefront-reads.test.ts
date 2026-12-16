@@ -12,12 +12,17 @@
 // drew it, so the assertion here is not "the labels came back" but "one read answered all three
 import { beforeEach, describe, expect, it } from "vitest";
 import { ValidationPipe, type ArgumentMetadata } from "@nestjs/common";
+import { blogTeaserProps } from "@kmodern/contracts";
 import { VALIDATION_PIPE_OPTIONS } from "../src/common/validation.js";
 import { db } from "../src/prisma/index.js";
 import type { Prisma, PrismaClient } from "../src/prisma/index.js";
 import { StorefrontController } from "../src/storefront/storefront.controller.js";
 import { StorefrontService } from "../src/storefront/storefront.service.js";
-import { PostListQueryDto, PostSlugParamDto } from "../src/storefront/dto/storefront.dto.js";
+import {
+  BLOG_PAGE_SIZE,
+  PostListQueryDto,
+  PostSlugParamDto,
+} from "../src/storefront/dto/storefront.dto.js";
 import { PostNotFoundException } from "../src/storefront/exceptions/storefront.exception.js";
 import { makeCategory, makePage, makePost, makeProduct, resetDatabase } from "./harness.js";
 
@@ -25,9 +30,10 @@ const service = () => new StorefrontService(db());
 const controller = () => new StorefrontController(service());
 
 /** A query as the pipe would have built it, so the DTO's own default applies where a caller omits one. */
-function postQuery(limit?: number) {
+function postQuery(limit?: number, page?: number) {
   const query = new PostListQueryDto();
   if (limit !== undefined) query.limit = limit;
+  if (page !== undefined) query.page = page;
   return query;
 }
 
@@ -305,6 +311,72 @@ describe("the blog reads a post a shopper may see", () => {
     expect(posts.map((post) => post.slug)).toEqual(["c", "b"]);
   });
 
+  it("returns distinct five-post pages and signals only when another published page exists", async () => {
+    for (let index = 1; index <= 6; index += 1) {
+      await makePost({
+        slug: `post-${index}`,
+        title: `مطلب ${index}`,
+        publishAt: new Date(index * 1_000),
+      });
+    }
+    await makePost({ slug: "draft", title: "پیش‌نویس", status: "DRAFT" });
+
+    const first = await controller().posts(postQuery(5, 1));
+    const second = await controller().posts(postQuery(5, 2));
+
+    expect(first.posts.map((post) => post.slug)).toEqual([
+      "post-6",
+      "post-5",
+      "post-4",
+      "post-3",
+      "post-2",
+    ]);
+    expect(first.posts).toHaveLength(5);
+    expect(first.hasNextPage).toBe(true);
+    expect(second.posts.map((post) => post.slug)).toEqual(["post-1"]);
+    expect(second.hasNextPage).toBe(false);
+    expect(first.posts.map((post) => post.id)).not.toContain(second.posts[0].id);
+  });
+
+  it("serves at most five posts even when a caller asks for more, and says nothing follows the last page", async () => {
+    for (let index = 1; index <= 7; index += 1) {
+      await makePost({
+        slug: `post-${index}`,
+        title: `مطلب ${index}`,
+        publishAt: new Date(index * 1_000),
+      });
+    }
+
+    const wide = await controller().posts(postQuery(12, 1));
+    expect(wide.posts).toHaveLength(5);
+    expect(wide.hasNextPage).toBe(true);
+
+    const last = await controller().posts(postQuery(12, 2));
+    expect(last.posts.map((post) => post.slug)).toEqual(["post-2", "post-1"]);
+    expect(last.hasNextPage).toBe(false);
+  });
+
+  it("keeps page boundaries stable when several posts share a publish time", async () => {
+    const shared = new Date(5_000);
+    for (let index = 1; index <= 6; index += 1) {
+      await makePost({ slug: `post-${index}`, title: `مطلب ${index}`, publishAt: shared });
+    }
+
+    const first = await controller().posts(postQuery(5, 1));
+    const second = await controller().posts(postQuery(5, 2));
+
+    expect(first.posts).toHaveLength(5);
+    expect(second.posts).toHaveLength(1);
+    expect(new Set([...first.posts, ...second.posts].map((post) => post.id)).size).toBe(6);
+  });
+
+  // The home page's teaser reads this same public read, so the block it is configured by cannot ask
+  // for more posts than a page serves — otherwise the contract promises a card the read drops.
+  it("lets a blog teaser be configured for exactly one page, and not one post more", () => {
+    expect(blogTeaserProps.safeParse({ limit: BLOG_PAGE_SIZE }).success).toBe(true);
+    expect(blogTeaserProps.safeParse({ limit: BLOG_PAGE_SIZE + 1 }).success).toBe(false);
+  });
+
   it("hands the index the fields the blog page draws, and nothing it does not", async () => {
     await makePost({ slug: "a", title: "اول" });
 
@@ -345,6 +417,15 @@ describe("the post route's inputs are checked by the real pipe", () => {
   it("refuses a limit that would ask the gateway to read the whole blog into memory", async () => {
     await expect(pipe.transform({ limit: "9999" }, queryMetadata)).rejects.toThrow();
     await expect(pipe.transform({ limit: "12" }, queryMetadata)).resolves.toMatchObject({ limit: 12 });
+  });
+
+  it("validates the blog page as a positive one-based integer", async () => {
+    await expect(pipe.transform({}, queryMetadata)).resolves.toMatchObject({ page: 1, limit: 5 });
+    await expect(pipe.transform({ page: "2" }, queryMetadata)).resolves.toMatchObject({ page: 2 });
+    await expect(pipe.transform({ page: "0" }, queryMetadata)).rejects.toThrow();
+    await expect(pipe.transform({ page: "1.5" }, queryMetadata)).rejects.toThrow();
+    await expect(pipe.transform({ page: "-1" }, queryMetadata)).rejects.toThrow();
+    await expect(pipe.transform({ page: "100001" }, queryMetadata)).rejects.toThrow();
   });
 });
 
