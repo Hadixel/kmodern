@@ -1,5 +1,18 @@
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import React, { isValidElement, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children: ReactNode;
+    [key: string]: unknown;
+  }) => React.createElement("a", { href, ...rest }, children),
+}));
 
 const { getPublishedPostPage } = vi.hoisted(() => ({
   getPublishedPostPage: vi.fn(),
@@ -40,6 +53,7 @@ describe("the published blog pagination", () => {
 
     const tree = await showBlog("2");
     const links = elements(tree).filter((element) => /^\/blog\/post-\d+$/.test(element.props.href ?? ""));
+    const markup = renderToStaticMarkup(tree);
 
     expect(getPublishedPostPage).toHaveBeenCalledWith(2);
     expect(links.map((link) => link.props.href)).toEqual([
@@ -49,30 +63,50 @@ describe("the published blog pagination", () => {
       "/blog/post-4",
       "/blog/post-5",
     ]);
-    expect(elements(tree).some((element) => element.props.href === "/blog?page=3")).toBe(true);
-    expect(elements(tree).some((element) => element.props.href === "/blog?page=1")).toBe(true);
+    expect(markup).toContain('href="/blog?page=3"');
+    expect(markup).toContain('href="/blog?page=1"');
   });
 
   it("keeps the first page within five posts and omits the next link on the final page", async () => {
     getPublishedPostPage.mockResolvedValue({ posts: posts(5), hasNextPage: false });
 
     const tree = await showBlog("1");
-    const hrefs = elements(tree).map((element) => element.props.href);
+    const markup = renderToStaticMarkup(tree);
 
     expect(getPublishedPostPage).toHaveBeenCalledWith(1);
-    expect(hrefs.filter((href) => /^\/blog\/post-\d+$/.test(href ?? ""))).toHaveLength(5);
-    expect(hrefs).not.toContain("/blog?page=2");
-    expect(hrefs).not.toContain("/blog?page=0");
+    expect(markup.match(/href="\/blog\/post-\d+"/g)).toHaveLength(5);
+    expect(markup).not.toContain('href="/blog?page=2"');
+    expect(markup).not.toContain('href="/blog?page=0"');
   });
 
   it("offers only the newer page once the last page is reached", async () => {
     getPublishedPostPage.mockResolvedValue({ posts: posts(1), hasNextPage: false });
 
-    const tree = await showBlog("3");
-    const hrefs = elements(tree).map((element) => element.props.href);
+    const markup = renderToStaticMarkup(await showBlog("3"));
 
-    expect(hrefs).toContain("/blog?page=2");
-    expect(hrefs).not.toContain("/blog?page=4");
+    expect(markup).toContain('href="/blog?page=2"');
+    expect(markup).not.toContain('href="/blog?page=4"');
+  });
+
+  it("does not tell a reader the blog is empty when an older page ran out", async () => {
+    getPublishedPostPage.mockResolvedValue({ posts: [], hasNextPage: false });
+
+    const tree = await showBlog("9");
+    const markup = renderToStaticMarkup(tree);
+
+    expect(markup).toContain("مطلبی در این صفحه پیدا نشد");
+    expect(markup).not.toContain("هنوز مطلبی منتشر نشده است");
+    expect(markup).toContain('href="/blog"');
+  });
+
+  it("still says nothing is published when the first page is empty", async () => {
+    getPublishedPostPage.mockResolvedValue({ posts: [], hasNextPage: false });
+
+    const tree = await showBlog();
+    const markup = renderToStaticMarkup(tree);
+
+    expect(markup).toContain("هنوز مطلبی منتشر نشده است");
+    expect(markup).not.toContain("مطلبی در این صفحه پیدا نشد");
   });
 
   it.each([undefined, "0", "1.5", "invalid", ["2", "3"]])(

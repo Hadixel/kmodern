@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { formatJalali, toFaDigits } from "@kmodern/contracts";
+import { formatJalali } from "@kmodern/contracts";
 import { getPublishedPostPage } from "@/lib/queries";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { ShimmerImage, AppliancePlaceholder } from "@/components/shimmer-image";
+import { BlogPagination } from "@/content/components/blog-pagination";
+import { normalizeBlogPage } from "@/content/lib/blog-page";
 
 export const dynamic = "force-dynamic";
 
@@ -11,56 +13,30 @@ interface BlogPageProps {
   searchParams: Promise<{ page?: string | string[] }>;
 }
 
-function normalizedPage(value: string | string[] | undefined): number {
-  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return 1;
-  const page = Number(value);
-  return Number.isSafeInteger(page) ? page : 1;
-}
-
-/**
- * The previous/next controls for one page.
- *
- * A plain function returning markup rather than a component, because both the index and its empty
- * state draw the same controls and a component in two places is a second copy of the same rule.
- */
-function blogPagination(page: number, hasNextPage: boolean) {
-  if (page === 1 && !hasNextPage) return null;
-
-  return (
-    <nav aria-label="صفحه‌بندی مطالب" className="mt-10 flex items-center justify-between gap-4">
-      {page > 1 ? (
-        <Link
-          href={`/blog?page=${page - 1}`}
-          className="rounded-control px-4 py-3 text-sm font-bold text-ink transition-colors hover:bg-plaster"
-        >
-          مطالب جدیدتر
-        </Link>
-      ) : (
-        <span />
-      )}
-      <span className="text-sm text-ash">صفحه {toFaDigits(String(page))}</span>
-      {hasNextPage ? (
-        <Link
-          href={`/blog?page=${page + 1}`}
-          className="rounded-control px-4 py-3 text-sm font-bold text-ink transition-colors hover:bg-plaster"
-        >
-          مطالب قدیمی‌تر
-        </Link>
-      ) : (
-        <span />
-      )}
-    </nav>
-  );
-}
-
 export default async function BlogPage({ searchParams }: BlogPageProps) {
-  const page = normalizedPage((await searchParams).page);
+  const page = normalizeBlogPage((await searchParams).page);
   const { posts, hasNextPage } = await getPublishedPostPage(page);
   if (posts.length === 0) {
+    /* An empty page beyond the first is not "nothing published yet" — the blog has posts, this
+       page is simply past the end. Saying otherwise would tell a reader the archive is empty and
+       leave the only tappable action pointing at the catalogue. */
+    const beyondFirstPage = page > 1;
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <EmptyState title="هنوز مطلبی منتشر نشده است" description="مطالب آموزشی و راهنمای محصولات به‌زودی در این بخش منتشر می‌شوند." action={{ label: "مشاهده محصولات", href: "/products" }} />
-        {blogPagination(page, hasNextPage)}
+        <EmptyState
+          title={beyondFirstPage ? "مطلبی در این صفحه پیدا نشد" : "هنوز مطلبی منتشر نشده است"}
+          description={
+            beyondFirstPage
+              ? "این صفحه از مجله خالی است؛ از صفحه اول با تازه‌ترین مطالب شروع کنید."
+              : "مطالب آموزشی و راهنمای محصولات به‌زودی در این بخش منتشر می‌شوند."
+          }
+          action={
+            beyondFirstPage
+              ? { label: "بازگشت به صفحه اول", href: "/blog" }
+              : { label: "مشاهده محصولات", href: "/products" }
+          }
+        />
+        {!beyondFirstPage && <BlogPagination page={page} hasNextPage={hasNextPage} />}
       </div>
     );
   }
@@ -103,7 +79,7 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
           ))}
         </div>
       )}
-      {blogPagination(page, hasNextPage)}
+      <BlogPagination page={page} hasNextPage={hasNextPage} />
     </div>
   );
 }
