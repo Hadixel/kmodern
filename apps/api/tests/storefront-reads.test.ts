@@ -12,12 +12,17 @@
 // drew it, so the assertion here is not "the labels came back" but "one read answered all three
 import { beforeEach, describe, expect, it } from "vitest";
 import { ValidationPipe, type ArgumentMetadata } from "@nestjs/common";
+import { blogTeaserProps } from "@kmodern/contracts";
 import { VALIDATION_PIPE_OPTIONS } from "../src/common/validation.js";
 import { db } from "../src/prisma/index.js";
 import type { Prisma, PrismaClient } from "../src/prisma/index.js";
 import { StorefrontController } from "../src/storefront/storefront.controller.js";
 import { StorefrontService } from "../src/storefront/storefront.service.js";
-import { PostListQueryDto, PostSlugParamDto } from "../src/storefront/dto/storefront.dto.js";
+import {
+  BLOG_PAGE_SIZE,
+  PostListQueryDto,
+  PostSlugParamDto,
+} from "../src/storefront/dto/storefront.dto.js";
 import { PostNotFoundException } from "../src/storefront/exceptions/storefront.exception.js";
 import { makeCategory, makePage, makePost, makeProduct, resetDatabase } from "./harness.js";
 
@@ -363,6 +368,13 @@ describe("the blog reads a post a shopper may see", () => {
     expect(first.posts).toHaveLength(5);
     expect(second.posts).toHaveLength(1);
     expect(new Set([...first.posts, ...second.posts].map((post) => post.id)).size).toBe(6);
+  });
+
+  // The home page's teaser reads this same public read, so the block it is configured by cannot ask
+  // for more posts than a page serves — otherwise the contract promises a card the read drops.
+  it("lets a blog teaser be configured for exactly one page, and not one post more", () => {
+    expect(blogTeaserProps.safeParse({ limit: BLOG_PAGE_SIZE }).success).toBe(true);
+    expect(blogTeaserProps.safeParse({ limit: BLOG_PAGE_SIZE + 1 }).success).toBe(false);
   });
 
   it("hands the index the fields the blog page draws, and nothing it does not", async () => {
