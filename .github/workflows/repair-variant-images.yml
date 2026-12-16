@@ -39,6 +39,6 @@ jobs:
           if [ "$APPLY" = "true" ]; then
             pnpm exec tsx seed/fix-variant-images.ts --apply
           else
-            pnpm exec tsx seed/fix-variant-images.ts
+            pnpm exec tsx seed/fix-variant-images.ts --verbose
           fi
           EOF
