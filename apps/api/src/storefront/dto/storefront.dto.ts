@@ -115,7 +115,11 @@ export interface FooterLink {
 }
 
 export interface StorefrontFooter {
-  /** The menu's own name, which titles the first group. Null when no footer menu is configured. */
+  /**
+   * The configured footer menu's own name. The Storefront now gives its quick-links group a fixed
+   * concise heading instead of printing this as one, but the field stays in the wire shape for any
+   * other reader of the same menu.
+   */
   name: string | null;
   links: FooterLink[];
   categories: FooterLink[];

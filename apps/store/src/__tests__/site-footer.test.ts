@@ -75,4 +75,38 @@ describe("the Storefront footer", () => {
     expect(markup).not.toContain("منوی فوتر");
     expect(markup).not.toContain("حساب و خرید");
   });
+
+  it("keeps one entry per href, with the configured label winning", async () => {
+    fetchMock.mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.startsWith(`${BASE}/settings/public`)) {
+        return Promise.resolve(
+          stubResponse({ storeName: "خانه مدرن آزمایشی", storeContact: "" }),
+        );
+      }
+      if (url.startsWith(`${BASE}/storefront/footer`)) {
+        return Promise.resolve(
+          stubResponse({
+            name: "پاورقی",
+            links: [
+              { href: "/cart", label: "سبد خرید من" },
+              { href: "/about", label: "درباره ما" },
+            ],
+            categories: [],
+          }),
+        );
+      }
+      throw new Error(`Unexpected gateway request: ${url}`);
+    });
+
+    const markup = renderToStaticMarkup(await SiteFooter());
+
+    /* One list entry per address: the configured label is kept, the hard-coded shortcut fills
+       only the addresses the operator did not configure. */
+    expect(markup.match(/href="\/cart"/g)).toHaveLength(1);
+    expect(markup).toContain("سبد خرید من");
+    expect(markup).not.toContain(">سبد خرید<");
+    expect(markup).toContain('href="/about"');
+    expect(markup).toContain('href="/account"');
+  });
 });

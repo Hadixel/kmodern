@@ -27,6 +27,20 @@ export async function SiteFooter() {
   ]);
   const channels = parseChannels(contact);
 
+  const shopperShortcuts = [
+    { href: "/account", label: "حساب من" },
+    { href: "/orders", label: "سفارش‌های من" },
+    { href: "/cart", label: "سبد خرید" },
+    { href: "/blog", label: "وبلاگ" },
+  ];
+  /* A configured footer link and a shopper shortcut can point at the same address. The list keeps
+     the first occurrence, so the operator's own label wins and the shortcut only fills a gap — no
+     configured link disappears, and one href cannot appear twice under the same key. */
+  const quickLinks: Array<{ href: string; label: string }> = [];
+  for (const link of [...footer.links, ...shopperShortcuts]) {
+    if (!quickLinks.some((kept) => kept.href === link.href)) quickLinks.push(link);
+  }
+
   const groups: Array<{
     id: string;
     title: string;
@@ -35,13 +49,7 @@ export async function SiteFooter() {
     {
       id: "footer-quick-links",
       title: "پیوندهای سریع",
-      links: [
-        ...footer.links,
-        { href: "/account", label: "حساب من" },
-        { href: "/orders", label: "سفارش‌های من" },
-        { href: "/cart", label: "سبد خرید" },
-        { href: "/blog", label: "وبلاگ" },
-      ],
+      links: quickLinks,
     },
   ];
   if (footer.categories.length > 0) {
@@ -147,8 +155,8 @@ export async function SiteFooter() {
         >
           {groups.map((group) => (
             <FooterGroup key={group.id} id={group.id} title={group.title}>
-              {group.links.map((link, index) => (
-                <li key={`${link.href}-${index}`}>
+              {group.links.map((link) => (
+                <li key={link.href}>
                   <Link href={link.href} className="transition-colors hover:text-flame-300">
                     {link.label}
                   </Link>

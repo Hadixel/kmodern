@@ -59,7 +59,11 @@ export interface NavView {
 }
 
 export interface FooterView {
-  /** The menu's own name, which titles the first group. Null when no footer menu is configured. */
+  /**
+   * The configured footer menu's own name. The Storefront no longer prints it as a heading — the
+   * quick-links group has its own concise title — but the field is still part of the gateway's wire
+   * shape and may be null when no footer menu is configured.
+   */
   name: string | null;
   links: FooterLink[];
   categories: FooterLink[];
