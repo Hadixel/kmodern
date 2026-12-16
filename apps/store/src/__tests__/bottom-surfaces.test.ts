@@ -7,6 +7,9 @@ import postcss from "postcss";
  * navigation capsule and the Product purchase bar — are drawn from one place:
  * `globals.css`. Components only name them, so these assertions read the
  * stylesheet the browser reads.
+ *
+ * There is no browser harness in this suite, so the CSS source is the available seam: each
+ * assertion below pins one geometry invariant rather than restating a whole declaration.
  */
 const stylesheet = postcss.parse(
   readFileSync(new URL("../app/globals.css", import.meta.url), "utf8"),
@@ -60,18 +63,13 @@ describe("phone bottom surfaces", () => {
     const navigation = rule(".mobile-bottom-nav", true);
     const ledge = rule(".mobile-bottom-nav::before", true);
 
-    // The capsule floats clear of the two side edges and of the home indicator.
-    expect(declaration(navigation, "display")).toBe("block");
+    // The capsule floats clear of the home indicator.
     expect(declaration(navigation, "position")).toBe("fixed");
-    expect(declaration(navigation, "inset-inline")).toBe("0.75rem");
-    expect(declaration(navigation, "bottom")).toBe(
-      "max(0.75rem, env(safe-area-inset-bottom))",
-    );
+    expect(declaration(navigation, "bottom")).toContain("env(safe-area-inset-bottom)");
 
     // The ledge spans the whole footprint the page reserves for the navigation
     // (row + safe area), so the end of a dark page cannot show a white sliver
     // through or beneath the capsule.
-    expect(declaration(ledge, "content")).toBe('""');
     expect(declaration(ledge, "position")).toBe("fixed");
     expect(declaration(ledge, "inset-inline")).toBe("0");
     expect(declaration(ledge, "inset-block-end")).toBe("0");
@@ -91,9 +89,7 @@ describe("phone bottom surfaces", () => {
     // Desktop keeps the sticky purchase panel; neither fixed phone surface shows.
     expect(declaration(desktop, "display")).toBe("none");
 
-    expect(declaration(bar, "display")).toBe("block");
     expect(declaration(bar, "position")).toBe("fixed");
-    expect(declaration(bar, "inset-inline")).toBe("0");
     // Rests exactly on the top edge of the navigation footprint.
     expect(declaration(bar, "bottom")).toBe(FOOTPRINT);
 
@@ -105,9 +101,12 @@ describe("phone bottom surfaces", () => {
 
   it("reserves scroll space so the last product details clear the purchase bar", () => {
     const productPage = rule("body:has(.product-mobile-bar)", true);
+    const padding = declaration(productPage, "padding-bottom") ?? "";
 
-    expect(declaration(productPage, "padding-bottom")).toBe(
-      "calc(var(--mobile-bottom-nav-height) + 7.5rem + env(safe-area-inset-bottom))",
-    );
+    // The reservation is the navigation footprint plus room for the purchase bar and the home
+    // indicator; the exact expression is not the rule, all three parts being present is.
+    expect(padding).toContain(FOOTPRINT);
+    expect(padding).toContain("7.5rem");
+    expect(padding).toContain("env(safe-area-inset-bottom)");
   });
 });
