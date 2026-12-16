@@ -3,11 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@kmodern/ui";
-
-function isActivePath(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+import { isActivePath } from "@/lib/active-path";
 
 /**
  * Desktop category navigation link with active route pill/underline styling.
