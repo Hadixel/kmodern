@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatJalali, formatToman, toFaDigits } from "@kmodern/contracts";
+import { formatOrderReference } from "@/orders/lib/order-reference";
 
 export type OrderStatusKey = "awaiting" | "delivered" | "progress" | "cancelled";
 
@@ -39,20 +40,20 @@ export function OrderRow({ order }: { order: OrderRowData }) {
       className="group flex items-center justify-between gap-4 rounded-card bg-plaster/70 p-4 transition-colors hover:bg-plaster sm:p-5"
     >
       <div className="min-w-0">
-        <div className="truncate font-bold text-ink">سفارش {toFaDigits(order.orderNumber)}</div>
+        <div className="truncate font-bold text-ink">سفارش {formatOrderReference(order.orderNumber)}</div>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-ash">
           <span>{formatJalali(new Date(order.placedAt))}</span>
           <span aria-hidden>·</span>
           <span>{toFaDigits(order.itemCount)} قلم</span>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-4 text-left">
+      <div className="flex shrink-0 items-center gap-4 text-end">
         <div>
           <div className="font-bold tabular-nums text-ink">{formatToman(order.total)}</div>
           <span className={`mt-1.5 inline-block rounded-pill px-2.5 py-1 text-micro font-semibold ${STATUS_CLS[order.statusKey]}`}>{STATUS_TEXT[order.statusKey]}</span>
         </div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="text-slate-line transition-transform group-hover:-translate-x-0.5 group-hover:text-ink motion-reduce:transform-none" aria-hidden>
-          <path d="m9 18 6-6-6-6" />
+          <path d="m15 18-6-6 6-6" />
         </svg>
       </div>
     </Link>
