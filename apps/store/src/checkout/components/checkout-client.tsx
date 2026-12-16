@@ -559,8 +559,10 @@ export default function CheckoutClient({
                     <TransferAccountDetails cardNumber={c2cCardNumber} iban={c2cIban} />
                   </div>
 
-                  <p className="mt-3.5 text-xs leading-6 text-flame-900">
-                    لطفاً پس از واریز به یکی از شماره‌های بالا، دکمه «ثبت نهایی سفارش» را بزنید تا سفارش شما ثبت گردد و راهنمای ارسال فیش نمایش داده شود.
+                  <p className="mt-3.5 text-sm leading-7 text-flame-900">
+                    <strong className="font-bold text-flame-950">
+                      لطفاً پس از واریز به یکی از شماره‌های بالا، دکمه «ثبت نهایی سفارش» را بزنید تا سفارش شما ثبت گردد و راهنمای ارسال فیش نمایش داده شود.
+                    </strong>
                   </p>
                 </div>
               )}
