@@ -206,7 +206,7 @@ export default function CartPage() {
           }
         />
         {lastRemoved && (
-          <div className="fixed inset-x-0 bottom-5 z-40 mx-auto flex w-[min(92vw,560px)] items-center justify-between gap-4 rounded-card bg-ink px-4 py-3 text-sm text-white shadow-[var(--overlay-shadow)]" role="status">
+          <div className="fixed inset-x-0 bottom-[calc(var(--mobile-bottom-nav-height)+1.25rem)] z-40 mx-auto flex w-[min(92vw,560px)] items-center justify-between gap-4 rounded-card bg-ink px-4 py-3 text-sm text-white shadow-[var(--overlay-shadow)]" role="status">
             <span className="min-w-0 truncate">«{lastRemoved.line.productName}» از سبد حذف شد</span>
             <div className="flex shrink-0 items-center gap-3">
               <button
@@ -346,7 +346,7 @@ export default function CartPage() {
       </div>
 
       {lastRemoved && (
-        <div className="fixed inset-x-0 bottom-5 z-40 mx-auto flex w-[min(92vw,560px)] items-center justify-between gap-4 rounded-card bg-ink px-4 py-3 text-sm text-white shadow-[var(--overlay-shadow)]" role="status">
+        <div className="fixed inset-x-0 bottom-[calc(var(--mobile-bottom-nav-height)+1.25rem)] z-40 mx-auto flex w-[min(92vw,560px)] items-center justify-between gap-4 rounded-card bg-ink px-4 py-3 text-sm text-white shadow-[var(--overlay-shadow)]" role="status">
           <span className="min-w-0 truncate">«{lastRemoved.line.productName}» از سبد حذف شد</span>
           <div className="flex shrink-0 items-center gap-3">
             <button

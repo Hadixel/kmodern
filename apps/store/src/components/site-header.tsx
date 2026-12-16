@@ -45,7 +45,7 @@ export async function SiteHeader() {
         </div>
       </div>
 
-    <header className="sticky top-0 z-40 bg-canvas">
+    <header className="hidden bg-canvas lg:sticky lg:top-0 lg:z-40 lg:block">
       {/* Single-row nav — menu(mobile) + logo + search field at the start
           (right, RTL), account/cart icons at the far end (Digikala anatomy) */}
       <div className="border-b border-flame-100">
@@ -80,6 +80,36 @@ export async function SiteHeader() {
         <CategoryNav />
       </div>
     </header>
+
+    {/* Mobile navigation lives at the bottom of the screen, photo-app style. It
+        owns the same controls the desktop row carries: menu, mark, search,
+        account and cart. The safe-area padding keeps it clear of the home
+        indicator on phones that report one. */}
+    <nav
+      aria-label="ناوبری موبایل"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-flame-100 bg-canvas pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(17,17,17,0.06)] lg:hidden"
+    >
+      <div className="relative mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4">
+        <MobileMenu tree={mobile?.tree ?? []} />
+
+        <Link href="/" aria-label={storeName} className="flex shrink-0 items-center">
+          <Image
+            src="/icons/logo.png"
+            alt={storeName}
+            width={48}
+            height={48}
+            priority
+            className="size-9"
+          />
+        </Link>
+
+        <div className="ms-auto flex items-center gap-1">
+          <MobileSearchButton />
+          <AccountButton loggedIn={!!me} />
+          <CartButton />
+        </div>
+      </div>
+    </nav>
     </>
   );
 }
