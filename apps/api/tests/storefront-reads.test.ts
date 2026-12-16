@@ -12,14 +12,13 @@
 // drew it, so the assertion here is not "the labels came back" but "one read answered all three
 import { beforeEach, describe, expect, it } from "vitest";
 import { ValidationPipe, type ArgumentMetadata } from "@nestjs/common";
-import { blogTeaserProps } from "@kmodern/contracts";
+import { BLOG_PAGE_SIZE, blogTeaserProps } from "@kmodern/contracts";
 import { VALIDATION_PIPE_OPTIONS } from "../src/common/validation.js";
 import { db } from "../src/prisma/index.js";
 import type { Prisma, PrismaClient } from "../src/prisma/index.js";
 import { StorefrontController } from "../src/storefront/storefront.controller.js";
 import { StorefrontService } from "../src/storefront/storefront.service.js";
 import {
-  BLOG_PAGE_SIZE,
   PostListQueryDto,
   PostSlugParamDto,
 } from "../src/storefront/dto/storefront.dto.js";

@@ -168,16 +168,23 @@ export const countdownProps = standardBlockProps.extend({
 });
 
 /**
+ * How many published posts one page of the blog serves.
+ *
+ * One home for the number: the gateway clamps its public posts read to it, the Storefront's blog
+ * index pages at it, and the home page's teaser block may not be configured for more cards than a
+ * page can deliver. A block offered a sixth would promise the operator a card the read drops.
+ */
+export const BLOG_PAGE_SIZE = 5;
+
+/**
  * How many published posts the home page's teaser may draw.
  *
- * Five, because that is the most any public page of posts serves: the storefront's blog index pages
- * at five, and the teaser reads the same public read. A block offered a sixth would promise the
- * operator a card the read cannot deliver, and the sixth slot would be silently empty.
+ * Bounded by the page size above rather than by a second five written beside it.
  */
 export const blogTeaserProps = standardBlockProps.extend({
   title: z.string().optional(),
   tagId: z.string().optional(),
-  limit: z.number().int().min(1).max(5).default(3),
+  limit: z.number().int().min(1).max(BLOG_PAGE_SIZE).default(3),
 });
 
 export const trustBadgesProps = standardBlockProps.extend({

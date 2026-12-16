@@ -14,6 +14,7 @@
 // question that is now asked in one place.
 
 import { gateway } from "@/lib/gateway";
+import { BLOG_PAGE_SIZE } from "@kmodern/contracts";
 import { GatewayError } from "@kmodern/transport/client";
 import type { CategorySummary } from "@/types";
 
@@ -207,7 +208,13 @@ export async function getPublishedPostPage(page: number): Promise<PublishedPostP
   return client.get<PublishedPostPage>(`/storefront/posts?page=${page}`);
 }
 
-export async function getPublishedPosts(limit = 12) {
+/**
+ * The newest published posts, for the home page's teaser.
+ *
+ * The default is the shared page size rather than a second number: the public read serves one page
+ * at `BLOG_PAGE_SIZE`, so a default above it would ask for cards the read cannot deliver.
+ */
+export async function getPublishedPosts(limit = BLOG_PAGE_SIZE) {
   const client = await gateway();
   const answer = await client.get<{ posts: PostSummary[] }>(`/storefront/posts?limit=${limit}`);
   return answer.posts;

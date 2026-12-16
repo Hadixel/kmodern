@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { linkRefSchema, type LinkRef } from "@kmodern/contracts";
+import { BLOG_PAGE_SIZE, linkRefSchema, type LinkRef } from "@kmodern/contracts";
 import { sortBlackVariantFirst } from "../common/variant-order.js";
 import { normalizeLinkRef, resolveLinks } from "../content/links.js";
 import { detailDiscount, resolveProductDiscounts } from "../discounts/product-discounts.js";
@@ -18,7 +18,6 @@ import type {
   TorobProductItem,
   TorobProductsResponse,
 } from "./dto/storefront.dto.js";
-import { BLOG_PAGE_SIZE } from "./dto/storefront.dto.js";
 
 type Db = PrismaClient;
 

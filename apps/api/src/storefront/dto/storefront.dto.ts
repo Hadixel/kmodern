@@ -1,5 +1,6 @@
 import { Type } from "class-transformer";
 import { IsInt, IsOptional, Matches, Max, Min } from "class-validator";
+import { BLOG_PAGE_SIZE } from "@kmodern/contracts";
 
 /**
  * What the storefront's public reads accept and hand back.
@@ -10,14 +11,12 @@ import { IsInt, IsOptional, Matches, Max, Min } from "class-validator";
  */
 
 /**
- * The most posts one published page may carry.
+ * How many posts the blog index asks for.
  *
- * It is the blog index's page size and the ceiling of the public posts read, in one place: the
- * gateway clamps to it and the Storefront only asks for a page number.
+ * The default is the shared page size (`BLOG_PAGE_SIZE` in `@kmodern/contracts`); the `@Max` below is
+ * an outer memory guard on the inbound value, not a page size — the service clamps whatever arrives
+ * to one page. A caller asking for a wider read still gets one page, not a wider one.
  */
-export const BLOG_PAGE_SIZE = 5;
-
-/** How many posts the blog index asks for. Bounded, like every other list in the gateway. */
 export class PostListQueryDto {
   @IsOptional()
   @IsInt()
