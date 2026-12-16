@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { ComponentProps } from "@kmodern/contracts";
 import { LogoLoop } from "@/components/reactbits/index";
 import type { BlockRendererProps } from "./types";
@@ -26,10 +25,9 @@ export function UspRowBlock({ block }: BlockRendererProps) {
           <LogoLoop
             className="max-w-full"
             speed={speed}
-            /* The marks render at 24px (36px from `sm`), so a marquee gap wider
-               than the logo itself leaves more air than artwork. Roughly the
-               logo's own height reads as a rail instead of a scatter. */
-            gap="gap-5 sm:gap-7"
+            /* A tighter mobile gap lets more marks pass through the viewport;
+               larger screens keep the roomier spacing. */
+            gap="gap-3 sm:gap-7"
             items={p.items.map((it, i) => {
               const isBimax = it.title.includes("بیمکث") || (typeof it.image === "string" && it.image.includes("bimax"));
               const shouldInvert = Boolean(it.imageInvert) && !isBimax;

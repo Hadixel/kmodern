@@ -16,13 +16,13 @@ import {
   type CheckoutAddressField,
 } from "@/checkout/lib/address-validation";
 import { quoteKeyOf } from "@/checkout/lib/quote-key";
-import { digitsOnly, iranCities, iranProvinces, sanitizePhoneInput, sanitizePostalCodeInput } from "@kmodern/contracts";
-import { formatCardNumber, formatToman, toFaDigits } from "@kmodern/contracts/format";
+import { iranCities, iranProvinces, sanitizePhoneInput, sanitizePostalCodeInput } from "@kmodern/contracts";
+import { formatToman, toFaDigits } from "@kmodern/contracts/format";
 import OtpModal from "@/account/components/otp-modal";
-import { CopyButton } from "@/components/copy-button";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { StatusNotice } from "@/components/status-notice";
+import { TransferAccountDetails } from "./transfer-account-details";
 import { SearchablePicker } from "./searchable-picker";
 import { PROVINCE_ALIASES } from "@/checkout/lib/picker-search";
 
@@ -555,28 +555,8 @@ export default function CheckoutClient({
                     <span className="text-xs font-medium text-flame-900">{c2cCardHolder}{c2cCardHolder && c2cBankName ? " — " : ""}{c2cBankName}</span>
                   </div>
 
-                  <div className="mt-4 space-y-3">
-                    {/* Card Number */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-canvas p-3 sm:p-4 shadow-sm border border-flame-100">
-                      <div>
-                        <div className="text-xs font-semibold text-ash">شماره کارت:</div>
-                        <div className="mt-1 font-mono text-base sm:text-lg font-bold tracking-widest text-ink" dir="ltr">
-                          {formatCardNumber(c2cCardNumber)}
-                        </div>
-                      </div>
-                      <CopyButton value={digitsOnly(c2cCardNumber) || c2cCardNumber} label="کپی شماره کارت" />
-                    </div>
-
-                    {/* IBAN */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-canvas p-3 sm:p-4 shadow-sm border border-flame-100">
-                      <div>
-                        <div className="text-xs font-semibold text-ash">شماره شبا (IBAN):</div>
-                        <div className="mt-1 font-mono text-sm sm:text-base font-bold tracking-wider text-ink" dir="ltr">
-                          {c2cIban}
-                        </div>
-                      </div>
-                      <CopyButton value={c2cIban} label="کپی شماره شبا" />
-                    </div>
+                  <div className="mt-4">
+                    <TransferAccountDetails cardNumber={c2cCardNumber} iban={c2cIban} />
                   </div>
 
                   <p className="mt-3.5 text-xs leading-6 text-flame-900">
