@@ -7,10 +7,12 @@
 // so — either the `variant-<token>` segment the image pipeline writes, or a colour word in the
 // source filename (Persian or Latin). When nothing says so, the answer is no image, not a shared one.
 //
-// Untagged images are still trusted when they are the only assignment a variant has on a
-// multi-variant product, because the legacy catalogue grouped those per variant before it ever
-// reached us; what is not trusted is an untagged image copied across several colours. A
-// single-variant product has no other colour to confuse, so its untagged shots stay its own.
+// Where nothing names a colour and the product has no colour-tagged photo anywhere, the untagged
+// shots are generic product photos: a single-variant product keeps them, and so does every variant
+// of an entirely untagged product (clearing those would leave the product with no image at all).
+// What is never trusted is an untagged image copied across colours on a product that does have
+// colour-tagged photos of its own — that copy was a fallback. An image naming several colours is
+// ambiguous and belongs to none.
 
 export type ColorToken =
   | "black"
@@ -149,14 +151,19 @@ export function assignImagesToColorVariants(
 ): Record<string, string[]> {
   const result: Record<string, string[]> = {};
   const single = colors.length === 1;
+  // A product whose source images carry no colour at all has only generic product shots; give
+  // them to every colour (otherwise the product would have no image anywhere).
+  const generic = images.every((image) => imageColorTokens(image).size === 0);
   for (const color of colors) {
     const wanted = canonicalColorToken(color);
     const unique: string[] = [];
     for (const image of images) {
       const tokens = imageColorTokens(image);
-      const keep = single
-        ? tokens.size === 0 || (tokens.size === 1 && wanted !== null && tokens.has(wanted))
-        : tokens.size === 1 && wanted !== null && tokens.has(wanted);
+      const keep = generic
+        ? true
+        : single
+          ? tokens.size === 0 || (tokens.size === 1 && wanted !== null && tokens.has(wanted))
+          : tokens.size === 1 && wanted !== null && tokens.has(wanted);
       if (keep && !unique.includes(image)) unique.push(image);
     }
     result[color] = unique;
@@ -187,6 +194,12 @@ export interface VariantImageRepair {
  * 3. An image naming several colours is ambiguous and belongs to none.
  */
 export function repairVariantImages(variants: VariantImageInput[]): VariantImageRepair[] {
+  // A product whose catalogue has no colour-tagged image at all only has generic manufacturer
+  // shots. There is no colour mapping to correct there; clearing them leaves the product with no
+  // image anywhere (card and gallery alike), so its existing assignments are left untouched.
+  const genericProduct = variants.every((variant) =>
+    variant.images.every((image) => imageColorTokens(image).size === 0),
+  );
   const presence = new Map<string, number>();
   for (const variant of variants) {
     for (const image of new Set(variant.images)) {
@@ -203,7 +216,9 @@ export function repairVariantImages(variants: VariantImageInput[]): VariantImage
       seen.add(image);
       const tokens = imageColorTokens(image);
       let keep = false;
-      if (variants.length === 1) {
+      if (genericProduct) {
+        keep = true;
+      } else if (variants.length === 1) {
         keep = tokens.size === 0 || (tokens.size === 1 && wanted !== null && tokens.has(wanted));
       } else if (tokens.size === 1) {
         keep = wanted !== null && tokens.has(wanted);

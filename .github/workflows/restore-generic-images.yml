@@ -1,0 +1,43 @@
+name: Restore generic product photos (temporary)
+
+# One-off production run of apps/api/seed/restore-generic-images.ts. Dry-run by default; tick
+# `apply` to write. Removed once the generic product photos are restored.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Write the restoration (leave unchecked for a dry run)"
+        type: boolean
+        default: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Configure SSH
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Run the restoration
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          ssh "$SERVER_USER@$SERVER_HOST" "bash -s -- '$APPLY'" <<'EOF'
+          set -euo pipefail
+          APPLY="$1"
+          cd /var/www/kmodern/apps/api
+          if [ "$APPLY" = "true" ]; then
+            pnpm exec tsx seed/restore-generic-images.ts --apply
+          else
+            pnpm exec tsx seed/restore-generic-images.ts
+          fi
+          EOF

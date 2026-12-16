@@ -67,17 +67,38 @@ describe("color-to-image mapping", () => {
     expect(result.find((entry) => entry.id === "steel")?.removed).toEqual(shared);
   });
 
-  it("is idempotent and clears shared untagged fallbacks", () => {
+  it("assigns all untagged shots to every colour when the product has no colour-tagged image", () => {
+    const images = [upload("Fersolar667.webp"), upload("Fersolar6672.webp")];
+    expect(assignImagesToColorVariants(images, ["مشکی", "استیل"])).toEqual({
+      "مشکی": images,
+      "استیل": images,
+    });
+  });
+
+  it("is idempotent and keeps generic shared shots when no image names a colour", () => {
     const shared = [upload("592_داتیس.jpg"), upload("592_گاز.jpg")];
     const first = repairVariantImages([
       { id: "black", colorName: "مشکی", images: shared },
       { id: "steel", colorName: "استیل", images: shared },
     ]);
-    expect(first.map((entry) => entry.images)).toEqual([[], []]);
+    expect(first.map((entry) => entry.images)).toEqual([shared, shared]);
+    expect(first.every((entry) => entry.removed.length === 0)).toBe(true);
     const second = repairVariantImages(
       first.map((entry) => ({ id: entry.id, colorName: entry.colorName, images: entry.images })),
     );
-    expect(second.map((entry) => entry.images)).toEqual([[], []]);
+    expect(second.map((entry) => entry.images)).toEqual([shared, shared]);
+    expect(second.every((entry) => entry.removed.length === 0)).toBe(true);
+  });
+
+  it("still clears shared untagged fallbacks when the product has a colour-tagged image", () => {
+    const tagged = upload("551_مشکی_گاز.jpg");
+    const shared = [upload("551_گاز_رو_میزی_داتیس.jpg")];
+    const result = repairVariantImages([
+      { id: "black", colorName: "مشکی", images: [tagged, ...shared] },
+      { id: "steel", colorName: "استیل", images: shared },
+    ]);
+    expect(result[0]?.images).toEqual([tagged]);
+    expect(result[1]?.images).toEqual([]);
   });
 
   it("drops an image copied across colours even when it names one of them", () => {

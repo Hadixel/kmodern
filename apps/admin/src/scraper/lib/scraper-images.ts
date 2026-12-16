@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fetchAsset, imageExtensionForContentType } from "@kmodern/scraper-core";
-import { imageMatchesColor } from "@kmodern/scraper-core/color-images";
+import { imageColorTokens, imageMatchesColor } from "@kmodern/scraper-core/color-images";
 import { uploadScrapedImage } from "@/scraper/lib/scraper-image-upload";
 import type { ScraperCatalogItem } from "@/scraper/lib/scraper-types";
 
@@ -79,8 +79,12 @@ function imagesForColor(entries: ImageEntry[], color: ColorToken): ImageEntry[] 
   // Only images that actually name this colour belong to the variant. Untagged source shots used
   // to be shared with every colour and, when nothing matched, the whole gallery was assigned to
   // every colour — which is how a steel variant ended up showing a black appliance. A colour with
-  // no matching photo gets an empty gallery instead of a borrowed one.
-  return entries.filter((entry) => imageMatchesColor(entry.remote ?? entry.local ?? "", color));
+  // no matching photo gets an empty gallery instead of a borrowed one. The one exception is a
+  // product whose images carry no colour at all: those are generic product shots and belong to
+  // every colour, or the product would have no image anywhere.
+  const sources = entries.map((entry) => entry.remote ?? entry.local ?? "");
+  if (sources.every((source) => imageColorTokens(source).size === 0)) return entries;
+  return entries.filter((entry, index) => imageMatchesColor(sources[index] ?? "", color));
 }
 
 function variantKey(slug: string, color: string): string {

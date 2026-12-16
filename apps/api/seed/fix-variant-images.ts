@@ -7,8 +7,10 @@
 //
 //   1. An image whose filename (or `variant-<token>` directory) names a colour belongs only to
 //      variants of that colour.
-//   2. An untagged image stays only where it is assigned to one variant of the product; a copy
-//      shared across colours was a fallback and is removed.
+//   2. An untagged image stays only where it is assigned to one variant of the product, or where
+//      the product has no colour-tagged image at all (generic manufacturer shots — removing them
+//      would leave the product with no image anywhere). A copy shared across colours of a product
+//      that does have colour-tagged photos was a fallback and is removed.
 //   3. An image naming several colours is ambiguous and is removed.
 //
 // A variant left with no matching photo keeps `images: []`. The storefront then shows its
