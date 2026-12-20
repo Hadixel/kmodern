@@ -62,156 +62,122 @@ export async function SiteFooter() {
 
   return (
     <footer className="mt-16 w-full border-t-2 border-flame-600 bg-ink text-white">
-      {/* Identity band (start/right) and a centered, balanced link band. */}
-      <div className="mx-auto grid max-w-[1600px] gap-x-8 gap-y-8 px-4 py-8 sm:grid-cols-2 sm:gap-y-10 sm:py-14 lg:grid-cols-12 lg:gap-y-12">
-        <div className="sm:col-span-2 lg:col-span-5 lg:pe-6">
-          <Link href="/" className="inline-flex items-center gap-2.5 font-display text-xl font-black transition-colors hover:text-flame-200">
-            <span className="size-2.5 rounded-pill bg-flame-500 ring-4 ring-flame-500/20" aria-hidden />
-            {storeName}
-          </Link>
+      <div className="mx-auto max-w-[1600px] px-4 py-5 sm:py-6">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_10.5rem] lg:gap-8">
+          {/* Identity + directory columns */}
+          <div className="grid gap-5 sm:grid-cols-[1.25fr_1fr_1fr] sm:gap-0">
+            <div className="sm:pe-5">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 font-display text-base font-black transition-colors hover:text-flame-200"
+              >
+                <span className="size-2 rounded-pill bg-flame-500 ring-[3px] ring-flame-500/20" aria-hidden />
+                {storeName}
+              </Link>
 
-          {/* Store Location */}
-          <section className="mt-6" aria-labelledby="footer-store-location">
-            <h2 id="footer-store-location" className="mb-3 flex items-center gap-2 text-xs font-bold text-white/60">
-              <span aria-hidden className="h-px w-6 bg-flame-500/40" />
-              فروشگاه حضوری
-              <span aria-hidden className="h-px w-6 bg-flame-500/40" />
-            </h2>
+              <div className="mt-2 flex items-start justify-between gap-2 text-xs leading-6 text-white/65">
+                <span>کرمان، خیابان خواجو، روبروی کوچه ۲۷</span>
+                <StoreAddressCopy address="کرمان، خیابان خواجو، روبروی کوچه ۲۷" />
+              </div>
 
-            <div className="mb-2.5 flex items-center justify-between gap-2 text-xs text-white/80">
-              <span className="truncate">کرمان، خیابان خواجو، روبروی کوچه ۲۷</span>
-              <StoreAddressCopy address="کرمان، خیابان خواجو، روبروی کوچه ۲۷" />
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-5 text-white/55">
+                <span>مسیریابی:</span>
+                <a
+                  href="https://nshn.ir/d2_bP_FApdY5Hr"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-white/75 underline-offset-4 transition-colors hover:text-flame-300 hover:underline"
+                >
+                  نشان
+                </a>
+                <span className="text-white/20" aria-hidden>•</span>
+                <a
+                  href="https://balad.ir/location?latitude=30.2808077&longitude=57.0540475"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-white/75 underline-offset-4 transition-colors hover:text-flame-300 hover:underline"
+                >
+                  بلد
+                </a>
+                <span className="text-white/20" aria-hidden>•</span>
+                <a
+                  href="https://www.google.com/maps/dir/?api=1&destination=30.2808077,57.0540475"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-white/75 underline-offset-4 transition-colors hover:text-flame-300 hover:underline"
+                >
+                  گوگل مپ
+                </a>
+              </div>
+
+              {channels.length > 0 && (
+                <ul className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  {channels.map((channel) => (
+                    <li key={channel.href}>
+                      <a
+                        href={channel.href}
+                        {...(channel.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                        title={channel.label}
+                        aria-label={channel.label}
+                        className="inline-flex size-7 items-center justify-center rounded-pill border border-flame-400/20 bg-flame-950/60 text-flame-300 transition-colors hover:border-flame-400/60 hover:text-white"
+                      >
+                        <span>{CHANNEL_ICONS[channel.kind]()}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            <div className="overflow-hidden rounded-card border border-flame-500/25 bg-white/5">
-              <iframe
-                title="موقعیت فروشگاه خانه مدرن روی نقشه گوگل"
-                src="https://maps.google.com/maps?q=30.2808077,57.0540475&hl=fa&t=k&z=19&output=embed"
-                className="h-48 w-full border-0 transition-opacity hover:opacity-90 sm:h-64 lg:h-72"
-                loading="lazy"
-                allowFullScreen
-              />
-            </div>
+            <nav
+              aria-label="پیوندهای پاورقی"
+              className="contents"
+            >
+              {groups.map((group) => (
+                <section
+                  key={group.id}
+                  aria-labelledby={group.id}
+                  className="border-t border-white/10 pt-4 sm:border-s sm:border-t-0 sm:px-5 sm:pt-0"
+                >
+                  <h2 id={group.id} className="mb-2 text-[11px] font-bold text-white/45">
+                    {group.title}
+                  </h2>
+                  <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-white/75">
+                    {group.links.map((link) => (
+                      <li key={link.href}>
+                        <Link href={link.href} className="transition-colors hover:text-flame-300">
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </nav>
+          </div>
 
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-2 text-xs text-white/55">
-              <span>مسیریابی در:</span>
-              <a
-                href="https://nshn.ir/d2_bP_FApdY5Hr"
-                target="_blank"
-                rel="noreferrer"
-                className="text-white/75 transition-colors hover:text-flame-300 underline-offset-4 hover:underline"
-              >
-                نشان
-              </a>
-              <span className="text-white/25" aria-hidden>•</span>
-              <a
-                href="https://balad.ir/location?latitude=30.2808077&longitude=57.0540475"
-                target="_blank"
-                rel="noreferrer"
-                className="text-white/75 transition-colors hover:text-flame-300 underline-offset-4 hover:underline"
-              >
-                بلد
-              </a>
-              <span className="text-white/25" aria-hidden>•</span>
-              <a
-                href="https://www.google.com/maps/dir/?api=1&destination=30.2808077,57.0540475"
-                target="_blank"
-                rel="noreferrer"
-                className="text-white/75 transition-colors hover:text-flame-300 underline-offset-4 hover:underline"
-              >
-                گوگل مپ
-              </a>
-            </div>
-          </section>
-
-          {channels.length > 0 && (
-            <section className="mt-6" aria-labelledby="footer-channels">
-              <h2 id="footer-channels" className="mb-4 flex items-center gap-2 text-xs font-bold text-white/60">
-                <span aria-hidden className="h-px w-6 bg-flame-500/40" />
-                راه‌های ارتباطی
-                <span aria-hidden className="h-px w-6 bg-flame-500/40" />
-              </h2>
-              <ul className="flex flex-wrap gap-2">
-                {channels.map((channel) => (
-                  <li key={channel.href}>
-                    <a
-                      href={channel.href}
-                      {...(channel.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                      className="inline-flex items-center gap-2 rounded-pill border border-flame-400/20 bg-flame-950/60 px-3 py-1.5 text-sm text-white/80 transition-colors hover:border-flame-400/60 hover:bg-flame-900/50 hover:text-white"
-                    >
-                      <span className="text-flame-400">{CHANNEL_ICONS[channel.kind]()}</span>
-                      <span dir={channel.labelLtr ? "ltr" : undefined}>{channel.label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-
-        <nav
-          aria-label="پیوندهای پاورقی"
-          className="grid grid-cols-2 gap-x-4 gap-y-6 sm:col-span-2 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:col-span-7"
-        >
-          {groups.map((group) => (
-            <FooterGroup key={group.id} id={group.id} title={group.title}>
-              {group.links.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="transition-colors hover:text-flame-300">
-                    {link.label}
-                  </Link>
+          {/* Trust rail + copyright */}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-[11px] text-white/65 lg:flex-col lg:items-stretch lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 lg:flex-col lg:items-start lg:gap-2">
+              {[
+                { icon: TruckIcon, label: "ارسال سراسری" },
+                { icon: ShieldIcon, label: "ضمانت اصالت" },
+                { icon: LockIcon, label: "پرداخت امن" },
+              ].map((trust) => (
+                <li key={trust.label} className="inline-flex items-center gap-2">
+                  <span className="text-flame-400">{trust.icon()}</span>
+                  {trust.label}
                 </li>
               ))}
-            </FooterGroup>
-          ))}
-        </nav>
-      </div>
-
-      <div className="border-t border-white/10">
-        <div className="mx-auto max-w-[1600px] px-4">
-          <ul className="flex flex-nowrap items-center justify-between gap-x-3 border-b border-white/10 py-3.5 text-[11px] text-white/70 sm:flex-wrap sm:gap-x-8 sm:gap-y-3 sm:py-5 sm:text-xs">
-            {[
-              { icon: TruckIcon, label: "ارسال سراسری" },
-              { icon: ShieldIcon, label: "ضمانت اصالت" },
-              { icon: LockIcon, label: "پرداخت امن" },
-            ].map((trust) => (
-              <li key={trust.label} className="inline-flex items-center gap-2">
-                <span className="text-flame-400">{trust.icon()}</span>
-                {trust.label}
-              </li>
-            ))}
-          </ul>
-          <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-3 text-xs text-white/55">
-            <span>© {toFaDigits(jalaliYear())} {storeName}</span>
-            <span>تمام حقوق برای فروشگاه محفوظ است</span>
+            </ul>
+            <div className="lg:mt-auto lg:border-t lg:border-white/10 lg:pt-3">
+              <p>© {toFaDigits(jalaliYear())} {storeName}</p>
+              <p className="text-white/45">تمام حقوق برای فروشگاه محفوظ است</p>
+            </div>
           </div>
         </div>
       </div>
     </footer>
-  );
-}
-
-function FooterGroup({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="text-center" aria-labelledby={id}>
-      <h2
-        id={id}
-        className="mb-3 flex items-center justify-center gap-2 pb-1.5 text-xs font-bold text-white/60 sm:mb-5 sm:pb-3"
-      >
-        <span aria-hidden className="h-px w-6 bg-flame-500/40" />
-        {title}
-        <span aria-hidden className="h-px w-6 bg-flame-500/40" />
-      </h2>
-      <ul className="space-y-2 text-sm text-white/70 sm:space-y-3.5">{children}</ul>
-    </section>
   );
 }
 
