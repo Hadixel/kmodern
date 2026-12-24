@@ -59,26 +59,19 @@ function declaration(
 }
 
 describe("phone bottom surfaces", () => {
-  it("seats the floating navigation capsule on an ink ledge at the viewport edge", () => {
+  it("floats the navigation capsule without a full-width ink backdrop", () => {
     const navigation = rule(".mobile-bottom-nav", true);
-    const ledge = rule(".mobile-bottom-nav::before", true);
 
     // The capsule floats clear of the home indicator.
     expect(declaration(navigation, "position")).toBe("fixed");
     expect(declaration(navigation, "bottom")).toContain("env(safe-area-inset-bottom)");
 
-    // The ledge spans the whole footprint the page reserves for the navigation
-    // (row + safe area), so the end of a dark page cannot show a white sliver
-    // through or beneath the capsule.
-    expect(declaration(ledge, "position")).toBe("fixed");
-    expect(declaration(ledge, "inset-inline")).toBe("0");
-    expect(declaration(ledge, "inset-block-end")).toBe("0");
-    expect(declaration(ledge, "height")).toBe(FOOTPRINT);
-    expect(declaration(ledge, "background")).toBe("var(--color-ink)");
-    expect(declaration(ledge, "pointer-events")).toBe("none");
-
-    // Painted inside the navigation layer, behind the capsule itself.
-    expect(Number(declaration(ledge, "z-index"))).toBeLessThan(0);
+    // No fixed backdrop paints an ink strip over light page content. The footer
+    // owns the reserved footprint instead, so its own surface is what sits
+    // behind the capsule at the end of a page.
+    expect(rule(".mobile-bottom-nav::before", true)).toBeUndefined();
+    const footer = rule("body > footer", true);
+    expect(declaration(footer, "padding-bottom")).toBe(FOOTPRINT);
   });
 
   it("keeps the purchase bar over the page but beneath the navigation layer", () => {
@@ -100,7 +93,7 @@ describe("phone bottom surfaces", () => {
   });
 
   it("reserves scroll space so the last product details clear the purchase bar", () => {
-    const productPage = rule("body:has(.product-mobile-bar)", true);
+    const productPage = rule("body:has(.product-mobile-bar) > footer", true);
     const padding = declaration(productPage, "padding-bottom") ?? "";
 
     // The reservation is the navigation footprint plus room for the purchase bar and the home

@@ -34,9 +34,9 @@ function tone(active: boolean): string {
 /*
  * The phone navigation, drawn as a floating capsule rather than a full-width
  * bar: the same five destinations a shopper moves between, held a little off
- * the screen edges. Its ink ledge (`globals.css`, `.mobile-bottom-nav::before`)
- * fills the footprint the page reserves at the viewport edge, so the capsule
- * never floats over a white sliver at the end of a dark page. The logo stays in
+ * the screen edges. There is no full-width backdrop: the footer reserves the
+ * bottom footprint and extends its own surface behind the capsule at the end
+ * of a page, so light content stays light behind the bezel. The logo stays in
  * the header above and scrolls away with the page; only this rail is fixed.
  */
 export function MobileBottomNav({

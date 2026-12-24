@@ -26,7 +26,7 @@ src/
 ├── prisma/            # infrastructure: the data client and the one generated-client index
 ├── payments/ shipping/ sms/ storage/   # infrastructure: one port/adapter pair each
 ├── common/            # support: cross-cutting guards, the exception filter, pure helpers
-├── <feature>/         # 24 feature directories
+├── <feature>/         # 25 feature directories
 └── generated/         # the ORM's output. Nothing outside src/prisma/index.ts names it
 ```
 

@@ -19,17 +19,19 @@
 // The interval handle is kept so it can be cleared. A `setInterval` nobody clears holds the event
 // loop open forever, and the gateway is a process that has to be able to stop for a deploy.
 
-import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { ConfigService } from "../config/config.service.js";
 import { DATA_CLIENT } from "../prisma/data-client.token.js";
 import type { PrismaClient } from "../prisma/index.js";
 import { isDue } from "./price-watch.schedule.js";
-import { PRICE_WATCH_ID, runPriceWatchCheck } from "./price-watch.service.js";
+import { PRICE_WATCH_ID, runScheduledPriceWatch } from "./price-watch.service.js";
 
 /** How often the ticker asks whether the watch is due. Not the watch's interval — see the header. */
 const TICK_MS = 30_000;
 
 @Injectable()
 export class PriceWatchScheduler implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(PriceWatchScheduler.name);
   private timer: NodeJS.Timeout | null = null;
 
   /**
@@ -50,7 +52,10 @@ export class PriceWatchScheduler implements OnModuleInit, OnModuleDestroy {
    */
   private running = false;
 
-  constructor(@Inject(DATA_CLIENT) private readonly db: PrismaClient) {}
+  constructor(
+    @Inject(DATA_CLIENT) private readonly db: PrismaClient,
+    private readonly config: ConfigService,
+  ) {}
 
   onModuleInit(): void {
     this.timer = setInterval(() => {
@@ -82,7 +87,10 @@ export class PriceWatchScheduler implements OnModuleInit, OnModuleDestroy {
       if (inFlight) return;
 
       this.running = true;
-      await runPriceWatchCheck(this.db, "SCHEDULE");
+      const result = await runScheduledPriceWatch(this.db, { telegram: this.config.telegram });
+      if (result.notificationError) {
+        this.logger.warn(`Price update applied but Telegram notification failed: ${result.notificationError}`);
+      }
     } catch {
       // A tick that throws would reject into an interval callback, where nothing is listening, and
       // the failure would be a line in a log with no run row to explain it. The check itself records

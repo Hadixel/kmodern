@@ -76,6 +76,7 @@ const FEATURE_DIRS = [
   'shopper',
   'stock-levels',
   'storefront',
+  'torob',
 ];
 
 // Not this repo's code at all: the ORM's output.

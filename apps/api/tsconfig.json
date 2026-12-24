@@ -40,6 +40,7 @@
     "src/stock-levels",
     "src/shopper",
     "src/storefront",
+    "src/torob",
     "src/app.module.ts",
     "src/main.ts",
     "prisma.config.ts",

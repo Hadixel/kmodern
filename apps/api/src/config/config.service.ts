@@ -30,8 +30,22 @@ export interface GatewayConfig {
    * that silently addresses the wrong directory is worse than one that refuses.
    */
   readonly mediaLocalRoot: string | null;
+  /**
+   * Torob Shop API token, created in the seller panel. Optional because the storefront's public
+   * Torob feed needs no token; only the admin panel's Torob page calls out to Torob with it.
+   */
+  readonly torobApiToken: string | null;
+  /** Telegram bot token for operator notifications. Unset disables them; the price update still runs. */
+  readonly telegramBotToken: string | null;
+  /** Telegram recipient. Defaults to the owner's chat id so a deployment only has to carry the token. */
+  readonly telegramChatId: string;
+  /** Telegram Bot API base; overridden by a tailnet relay where api.telegram.org is filtered. */
+  readonly telegramApiBase: string;
   readonly isProduction: boolean;
 }
+
+/** The owner's Telegram id (given at setup). The panel/API can override it with TELEGRAM_CHAT_ID. */
+const DEFAULT_TELEGRAM_CHAT_ID = "269524898";
 
 function required(name: string, value: string | undefined): string {
   if (value === undefined || value.trim() === "") {
@@ -77,6 +91,10 @@ export class ConfigService {
       // and saying so is better than resolving a path relative to whichever directory it was started
       // from. S3-configured deployments never read it.
       mediaLocalRoot: env["MEDIA_LOCAL_ROOT"]?.trim() || null,
+      torobApiToken: env["TOROB_API_TOKEN"]?.trim() || null,
+      telegramBotToken: env["TELEGRAM_BOT_TOKEN"]?.trim() || null,
+      telegramChatId: env["TELEGRAM_CHAT_ID"]?.trim() || DEFAULT_TELEGRAM_CHAT_ID,
+      telegramApiBase: env["TELEGRAM_API_BASE"]?.trim() || "https://api.telegram.org",
     };
     if (this.value.corsOrigins.length === 0) {
       throw new Error(
@@ -98,6 +116,24 @@ export class ConfigService {
 
   get mediaLocalRoot(): string | null {
     return this.value.mediaLocalRoot;
+  }
+  get torobApiToken(): string | null {
+    return this.value.torobApiToken;
+  }
+  get telegramBotToken(): string | null {
+    return this.value.telegramBotToken;
+  }
+  get telegramChatId(): string {
+    return this.value.telegramChatId;
+  }
+  get telegram(): { botToken: string; chatId: string; apiBase: string } | null {
+    return this.value.telegramBotToken
+      ? {
+          botToken: this.value.telegramBotToken,
+          chatId: this.value.telegramChatId,
+          apiBase: this.value.telegramApiBase,
+        }
+      : null;
   }
   get isProduction(): boolean {
     return this.value.isProduction;

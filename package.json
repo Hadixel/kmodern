@@ -14,6 +14,7 @@
     "scrape": "pnpm --filter @kmodern/scraper scrape",
     "scrape:tui": "pnpm --filter @kmodern/scraper tui",
     "price-list": "pnpm --filter @kmodern/scraper price-list",
+    "torob:merge": "node scripts/torob-merge-bot.mjs",
     "lint": "eslint .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { cn } from "@kmodern/ui";
 
@@ -88,39 +87,3 @@ export function ListingSortLinks({
     </div>
   );
 }
-
-/*
- * MobileListingToolbar — the whole of the listing's filter and sort controls
- * below `lg`, as a single centered row that sticks under the header.
- *
- * It renders no state of its own so the client bar can hand it the Drawer
- * trigger: one compact row (not the previous pair of tiers that swapped on
- * scroll, which printed every sort choice twice), wrapping instead of
- * scrolling when a narrow screen cannot hold the row on one line.
- */
-export function MobileListingToolbar({
-  filterControl,
-  sorts,
-  chips,
-}: {
-  filterControl: ReactNode;
-  sorts: ListingPulseSort[];
-  chips: ListingPulseChip[];
-}) {
-  return (
-    <section
-      aria-label="فیلتر و مرتب‌سازی محصولات"
-      className="sticky top-[var(--store-header-offset,57px)] z-30 -mx-3.5 mb-3 border-b border-flame-100 bg-canvas/95 px-3.5 py-2 shadow-2xs backdrop-blur-md lg:hidden"
-    >
-      <div className="mx-auto flex max-w-md flex-wrap items-center justify-center gap-1.5">
-        {filterControl}
-        <ListingSortLinks
-          sorts={sorts}
-          linkClassName="min-h-11 px-2.5 text-[11px]"
-        />
-      </div>
-      <ListingChips chips={chips} className="mx-auto mt-1.5 max-w-md justify-center" />
-    </section>
-  );
-}
-

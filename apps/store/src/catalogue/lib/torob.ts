@@ -27,6 +27,36 @@ export const TorobProductsResponseSchema = z.object({
 
 export type TorobProductsResponse = z.infer<typeof TorobProductsResponseSchema>;
 
+export const TorobV3ProductSchema = z.object({
+  page_unique: z.string(),
+  page_url: z.string(),
+  product_group_id: z.string(),
+  title: z.string(),
+  subtitle: z.string().nullable(),
+  current_price: z.number().int(),
+  old_price: z.number().int().nullable(),
+  availability: z.boolean(),
+  category_name: z.string(),
+  image_links: z.array(z.string()),
+  spec: z.record(z.string(), z.string()),
+  short_desc: z.string().nullable(),
+  date_added: z.string(),
+  date_updated: z.string(),
+});
+
+export type TorobV3Product = z.infer<typeof TorobV3ProductSchema>;
+
+export const TorobV3ProductsResponseSchema = z.object({
+  api_version: z.literal("torob_api_v3"),
+  current_page: z.number().int().nullable(),
+  total: z.number().int(),
+  max_pages: z.number().int().nullable(),
+  next_cursor: z.string().nullable(),
+  products: z.array(TorobV3ProductSchema),
+});
+
+export type TorobV3ProductsResponse = z.infer<typeof TorobV3ProductsResponseSchema>;
+
 /** Canonical public origin for the storefront without a trailing slash. */
 export function storeBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_BASE_URL ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
@@ -78,6 +108,27 @@ export async function getTorobProducts(opts: {
       image_url: item.image_url ? absolutizeStoreUrl(item.image_url, baseUrl) : null,
     })),
   };
+}
+
+/**
+ * Ask the gateway for one Torob Product API v3 response.
+ *
+ * The body is Torob's own JSON, forwarded unchanged; the gateway owns the four-mode validation and
+ * builds the URLs against the storefront origin this deployment is served on.
+ */
+export async function getTorobV3Products(
+  body: Record<string, unknown>,
+  baseUrl: string = storeBaseUrl(),
+): Promise<TorobV3ProductsResponse> {
+  const client = await gateway();
+  const response = await client.post<unknown>("/storefront/torob/v3/products", body, {
+    query: { baseUrl },
+  });
+  const parsed = TorobV3ProductsResponseSchema.safeParse(response);
+  if (!parsed.success) {
+    throw new Error("پاسخ نامعتبر از درگاه دریافت شد.");
+  }
+  return parsed.data;
 }
 
 /**

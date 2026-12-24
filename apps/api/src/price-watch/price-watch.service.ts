@@ -1,14 +1,15 @@
-// The price watch: check the source, record what differs, and let an operator decide.
+// The price watch: check the source, record what differs, and apply the changes.
 //
-// The single rule everything else follows from: **a check never writes `Variant.price`.** A detected
-// difference becomes a `PriceChange` row with `PENDING`, and the price moves only when an operator
-// applies one. The alternative — a crawler repricing the shop on a schedule — would let one bad
-// response from a third party reprice a live shop with nobody watching, and there is no undo for a
-// price a customer was already shown. Recording the difference costs an operator a click; getting
-// it wrong costs the shop its margin on every order in between.
+// A manual check records differences as `PriceChange` rows with `PENDING` and leaves the decision
+// to the operator, through the panel's apply/ignore routes. The **scheduled** daily run applies its
+// own findings after recording them, because the owner asked for unattended daily updates, and
+// sends a Telegram digest of exactly what changed. Both paths share the same apply transaction and
+// audit line, so an automatic repricing is recorded the same way a manual one is (with a null
+// operator id, since no person applied it).
 //
-// Which is also why the *apply* is a separate function with its own transaction and its own audit
-// line, and why the panel's button calls that and never the check.
+// The apply is still a separate function with its own transaction and audit line. A failed audit
+// write rolls the prices back, and a failed fetch or a silent source never becomes a zero price: the
+// matcher skips a product the source does not quote or marks out of stock.
 //
 // The other rule is about the source: it is somebody else's live catalogue, fetched over the
 // network, and every step here is written so that a fetch that fails, a source that answers with
@@ -26,9 +27,14 @@ import {
   NotFoundException,
 } from "../common/exceptions/gateway.exception.js";
 import { writeAudit } from "../common/audit.js";
-import type { PrismaClient } from "../prisma/index.js";
+import type { Prisma, PrismaClient } from "../prisma/index.js";
 import { computeNextRun, isDailyAt, PRICE_WATCH_TZ, type PriceWatchSchedule } from "./price-watch.schedule.js";
 import type { ApplyPriceChangesDto, SavePriceWatchConfigDto } from "./dto/price-watch.dto.js";
+import {
+  formatPriceUpdateMessage,
+  sendTelegramMessage,
+  type TelegramConfig,
+} from "./telegram.js";
 
 
 /**
@@ -41,12 +47,19 @@ import type { ApplyPriceChangesDto, SavePriceWatchConfigDto } from "./dto/price-
  */
 export const PRICE_WATCH_ID = "price-watch";
 
-/** Who made the change, and where they made it from. */
+/** Who made the change, and where they made it from. Null means the scheduler did it. */
 export interface PriceWatchActor {
-  adminUserId: string;
+  adminUserId: string | null;
   ip: string | null;
   userAgent: string | null;
 }
+
+/** The actor for an automatic scheduled apply: no person, so the audit line names the scheduler. */
+export const SCHEDULED_PRICE_WATCH_ACTOR: PriceWatchActor = {
+  adminUserId: null,
+  ip: null,
+  userAgent: "price-watch-scheduler",
+};
 
 /** What one check found. */
 export interface PriceWatchRunResult {
@@ -463,6 +476,76 @@ function priceForVariant(
 // Applying
 // ---------------------------------------------------------------------------------------------
 
+interface ApplyChangeRow {
+  id: string;
+  variantId: string;
+  productId: string;
+  sku: string;
+  productName: string;
+  colorName: string;
+  fromPrice: number;
+  toPrice: number;
+  sourceUrl: string;
+  status: "PENDING" | "APPLIED" | "IGNORED";
+}
+
+/** One price-change row as the notification needs it. */
+export interface AppliedPriceChange {
+  variantId: string;
+  productId: string;
+  sku: string;
+  productName: string;
+  colorName: string;
+  fromPrice: number;
+  toPrice: number;
+  sourceUrl: string;
+}
+
+/**
+ * The one transaction that writes prices and the one audit line that says so.
+ *
+ * Both the manual apply and the scheduled update call this; there is no second copy of the loop or
+ * of the audit metadata. Already-applied rows are counted as skipped, not written twice.
+ */
+async function applyChangeRows(
+  tx: Prisma.TransactionClient,
+  changes: ApplyChangeRow[],
+  actor: PriceWatchActor,
+  meta: { selected: number | null; allPending: boolean; source: "ADMIN" | "SCHEDULE"; runId?: string },
+): Promise<ApplyChangeRow[]> {
+  const applicable = changes.filter((change) => change.status === "PENDING");
+  const applied = new Date();
+
+  for (const change of applicable) {
+    await tx.variant.update({ where: { id: change.variantId }, data: { price: change.toPrice } });
+  }
+
+  if (applicable.length) {
+    await tx.priceChange.updateMany({
+      where: { id: { in: applicable.map((change) => change.id) } },
+      data: { status: "APPLIED", appliedAt: applied, appliedById: actor.adminUserId },
+    });
+  }
+
+  await writeAudit(tx, {
+    adminUserId: actor.adminUserId,
+    action: "PRICE_CHANGES_APPLIED",
+    entityType: "PRICE_CHANGE",
+    ip: actor.ip,
+    userAgent: actor.userAgent,
+    meta: {
+      applied: applicable.length,
+      skipped: changes.length - applicable.length,
+      selected: meta.selected,
+      allPending: meta.allPending,
+      source: meta.source,
+      ...(meta.runId ? { runId: meta.runId } : {}),
+    },
+  });
+
+  return applicable;
+}
+
 /**
  * Apply recorded changes to the variants they name.
  *
@@ -495,50 +578,132 @@ export async function applyPriceChanges(
   return client.$transaction(async (tx) => {
     const changes = await tx.priceChange.findMany({
       where: ids ? { id: { in: ids } } : { status: "PENDING" },
-      select: { id: true, variantId: true, toPrice: true, status: true },
+      select: {
+        id: true,
+        variantId: true,
+        productId: true,
+        sku: true,
+        productName: true,
+        colorName: true,
+        fromPrice: true,
+        toPrice: true,
+        sourceUrl: true,
+        status: true,
+      },
     });
 
     if (!changes.length) {
       throw new NotFoundException("تغییر قیمتی برای اعمال پیدا نشد.");
     }
 
-    // Already-applied rows are counted, not written. A panel that renders a row and an operator who
-    // clicks twice are both ordinary, and the second click must not move a price a second time or
-    // claim it did.
-    const applicable = changes.filter((change) => change.status === "PENDING");
-    const applied = new Date();
-
-    for (const change of applicable) {
-      await tx.variant.update({ where: { id: change.variantId }, data: { price: change.toPrice } });
-    }
-
-    if (applicable.length) {
-      await tx.priceChange.updateMany({
-        where: { id: { in: applicable.map((change) => change.id) } },
-        data: { status: "APPLIED", appliedAt: applied, appliedById: actor.adminUserId },
-      });
-    }
-
-    // One line for the batch, carrying the count — the rule `media.controller.ts` states for a
-    // hundred uploads and the reason it is a rule: forty lines in a row, all saying the same thing,
-    // bury every other entry in the trail, and the reader has to count them to learn how much
-    // happened. The count is in the line instead.
-    await writeAudit(tx, {
-      adminUserId: actor.adminUserId,
-      action: "PRICE_CHANGES_APPLIED",
-      entityType: "PRICE_CHANGE",
-      ip: actor.ip,
-      userAgent: actor.userAgent,
-      meta: {
-        applied: applicable.length,
-        skipped: changes.length - applicable.length,
-        selected: ids?.length ?? null,
-        allPending: !ids,
-      },
+    const applicable = await applyChangeRows(tx, changes, actor, {
+      selected: ids?.length ?? null,
+      allPending: !ids,
+      source: "ADMIN",
     });
-
     return { applied: applicable.length, skipped: changes.length - applicable.length };
   });
+}
+
+/**
+ * Apply the pending findings of one scheduled run, returning what moved for the notification.
+ *
+ * Querying by run id keeps the scheduled path from touching a pending row an operator was already
+ * reviewing from an older run. The rows are read inside the transaction, so a second process cannot
+ * apply the same price twice.
+ */
+export async function applyRunPriceChanges(
+  client: PrismaClient,
+  runId: string,
+  actor: PriceWatchActor,
+): Promise<{ applied: number; changes: AppliedPriceChange[] }> {
+  return client.$transaction(async (tx) => {
+    const rows = await tx.priceChange.findMany({
+      where: { runId, status: "PENDING" },
+      select: {
+        id: true,
+        variantId: true,
+        productId: true,
+        sku: true,
+        productName: true,
+        colorName: true,
+        fromPrice: true,
+        toPrice: true,
+        sourceUrl: true,
+        status: true,
+      },
+    });
+    if (!rows.length) return { applied: 0, changes: [] };
+
+    const applied = await applyChangeRows(tx, rows, actor, {
+      selected: null,
+      allPending: false,
+      source: "SCHEDULE",
+      runId,
+    });
+    return {
+      applied: applied.length,
+      changes: applied.map((row) => ({
+        variantId: row.variantId,
+        productId: row.productId,
+        sku: row.sku,
+        productName: row.productName,
+        colorName: row.colorName,
+        fromPrice: row.fromPrice,
+        toPrice: row.toPrice,
+        sourceUrl: row.sourceUrl,
+      })),
+    };
+  });
+}
+
+export interface ScheduledPriceWatchResult extends PriceWatchRunResult {
+  applied: number;
+  notificationError?: string;
+}
+
+/**
+ * The daily job: check the source, apply what changed, then tell the owner.
+ *
+ * The manual route still runs `runPriceWatchCheck` alone, so an operator previewing a run sees the
+ * queue without repricing the shop. This scheduled path is the one that writes prices without a
+ * person. A failed apply marks the run FAILED and leaves the prices untouched; a failed Telegram
+ * call is reported separately because the prices have already moved and must not be rolled back
+ * over a notification problem.
+ */
+export async function runScheduledPriceWatch(
+  client: PrismaClient,
+  options: { telegram?: TelegramConfig | null } = {},
+): Promise<ScheduledPriceWatchResult> {
+  const result = await runPriceWatchCheck(client, "SCHEDULE");
+  if (result.status !== "COMPLETED" || result.changes === 0) {
+    return { ...result, applied: 0 };
+  }
+
+  let applied: { applied: number; changes: AppliedPriceChange[] };
+  try {
+    applied = await applyRunPriceChanges(client, result.runId, SCHEDULED_PRICE_WATCH_ACTOR);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await client.priceWatchRun.update({
+      where: { id: result.runId },
+      data: { status: "FAILED", error: message, finishedAt: new Date() },
+    });
+    return { ...result, status: "FAILED", error: message, applied: 0 };
+  }
+
+  if (applied.applied > 0 && options.telegram) {
+    try {
+      await sendTelegramMessage(options.telegram, formatPriceUpdateMessage(applied.changes));
+    } catch (error) {
+      return {
+        ...result,
+        applied: applied.applied,
+        notificationError: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+  return { ...result, applied: applied.applied };
 }
 
 /**

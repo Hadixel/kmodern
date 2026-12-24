@@ -1,14 +1,17 @@
-import { Controller, Get, Param, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
 import {
   PostListQueryDto,
   PostSlugParamDto,
   TorobProductsQueryDto,
+  TorobV3ProductsDto,
+  TorobV3QueryDto,
   type PostDetail,
   type PostListRead,
   type SitemapRead,
   type StorefrontFooter,
   type StorefrontNav,
   type TorobProductsResponse,
+  type TorobV3ProductsResponse,
 } from "./dto/storefront.dto.js";
 import { PostNotFoundException } from "./exceptions/storefront.exception.js";
 import { StorefrontService } from "./storefront.service.js";
@@ -92,5 +95,21 @@ export class StorefrontController {
   @Get("torob/products")
   torobProducts(@Query() query: TorobProductsQueryDto): Promise<TorobProductsResponse> {
     return this.storefront.torobProducts(query.page, query.limit);
+  }
+
+  /**
+   * Product API v3, for Torob's crawler.
+   *
+   * Public in the gateway's sense (no admin or customer cookie) because Torob authenticates with its
+   * own Ed25519 JWT at the storefront route in front of it. The storefront verifies that token and
+   * passes the body through unchanged; the validation rules for Torob's four request modes live in
+   * the service so a direct test reaches the same decision.
+   */
+  @Post("torob/v3/products")
+  torobV3Products(
+    @Query() query: TorobV3QueryDto,
+    @Body() body: TorobV3ProductsDto,
+  ): Promise<TorobV3ProductsResponse> {
+    return this.storefront.torobV3Products(body, query.baseUrl);
   }
 }

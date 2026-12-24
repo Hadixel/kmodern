@@ -62,16 +62,17 @@ export function ProductListing({
       </div>
 
       {/* 
-        2. Mobile filter & sort toolbar, one compact centered row under the
-        title. It sticks under the header and holds the active filter chips, so
-        the shopper never has to open the drawer to see what is filtering the
-        grid.
+        2. Mobile filter & sort bar:
+        - Compact and directly under title on mobile so products are visible first.
+        - Compacts into a narrow horizontal sticky line on scroll down.
       */}
       <MobileFilterBar
         categories={categories}
         activeSlug={activeSlug}
+        action={action}
+        sort={sort}
+        query={query}
         sorts={pulse.sorts}
-        chips={pulse.chips}
       />
 
       {/* 3. Desktop active filter chips & sort bar (hidden below lg) */}

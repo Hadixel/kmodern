@@ -722,10 +722,10 @@ model PriceWatchRun {
 
 /// One variant whose price differs from the source's, recorded for an operator to judge.
 ///
-/// The watch never changes a price: a detected difference is a `PENDING` row, and `Variant.price`
-/// moves only when an operator applies one. That is the whole point of the feature — a crawler
-/// rewriting the shop's prices unattended would let a bad scrape response reprice a live shop.
-/// So the row is the finding, and the apply is a separate, audited decision.
+/// A manual check never changes a price: a detected difference is a PENDING row, and
+/// Variant.price moves only when an operator applies one. The scheduled daily run applies its
+/// own findings after recording them (a system audit line with no operator id). Either way the
+/// row is the finding and the apply is a separate, audited transaction.
 ///
 /// `sku`, `productName` and `colorName` are denormalised on purpose. The review list is a queue an
 /// operator works through, and a row whose text cost three joins to display is a queue that

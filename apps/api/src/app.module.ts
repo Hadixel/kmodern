@@ -25,6 +25,7 @@ import { PriceWatchModule } from "./price-watch/price-watch.module.js";
 import { ShopperModule } from "./shopper/shopper.module.js";
 import { StockLevelsModule } from "./stock-levels/stock-levels.module.js";
 import { StorefrontModule } from "./storefront/storefront.module.js";
+import { TorobModule } from "./torob/torob.module.js";
 
 /**
  * The composition module. It declares `imports` and nothing else.
@@ -95,6 +96,9 @@ import { StorefrontModule } from "./storefront/storefront.module.js";
     // product of its own — only `PriceChange` rows, and `Variant.price` when an operator applies
     // one — so it declares nothing beyond the data client.
     PriceWatchModule,
+    // The Torob panel sits beside the other operator features and owns no rows of its own: it calls
+    // Torob's Shop API with the deployment's token and records the mutating calls in the audit trail.
+    TorobModule,
     // Pages sit beside the content reads they feed: the storefront renders these blocks.
     PagesModule,
     // Settings last among the operator's features: it names no other feature's rows, and everything

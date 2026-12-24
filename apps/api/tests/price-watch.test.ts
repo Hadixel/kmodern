@@ -20,11 +20,13 @@ import type { createPrismaClient } from "../src/prisma/index.js";
 import { resetDatabase } from "./harness.js";
 import {
   applyPriceChanges,
+  applyRunPriceChanges,
   ignorePriceChanges,
   listPriceChanges,
   recordDifferences,
   runPriceWatchCheck,
   savePriceWatchConfig,
+  SCHEDULED_PRICE_WATCH_ACTOR,
   PRICE_WATCH_ID,
   type PriceWatchActor,
 } from "../src/price-watch/price-watch.service.js";
@@ -409,6 +411,53 @@ describe("applying recorded changes", () => {
     const after = await db().product.findUniqueOrThrow({ where: { id: product.id } });
     expect(after.extraSpecs).toMatchObject({ scraperPrice: { price: 10_000_000 } });
     expect((await db().variant.findUniqueOrThrow({ where: { id: variant.id } })).price).toBe(9_500_000);
+  });
+});
+
+
+describe("the scheduled apply", () => {
+  beforeEach(resetDatabase);
+
+  it("applies that run's pending changes with a system audit line and returns the diff", async () => {
+    const { variant } = await seedProduct();
+    const run = await db().priceWatchRun.create({ data: { status: "COMPLETED", trigger: "SCHEDULE" } });
+    await recordDifferences(db() as Db, run.id, new Map([["X-203", quote(9_500_000)]]) as never);
+
+    const result = await applyRunPriceChanges(db() as Db, run.id, SCHEDULED_PRICE_WATCH_ACTOR);
+
+    expect(result.applied).toBe(1);
+    expect(result.changes).toEqual([
+      expect.objectContaining({
+        variantId: variant.id,
+        sku: variant.sku,
+        fromPrice: 10_000_000,
+        toPrice: 9_500_000,
+      }),
+    ]);
+    expect((await db().variant.findUniqueOrThrow({ where: { id: variant.id } })).price).toBe(9_500_000);
+    const row = await db().priceChange.findFirstOrThrow({ where: { runId: run.id } });
+    expect(row.status).toBe("APPLIED");
+    expect(row.appliedById).toBeNull();
+
+    const lines = await db().adminAuditLog.findMany({ where: { action: "PRICE_CHANGES_APPLIED" } });
+    expect(lines).toHaveLength(1);
+    expect(lines[0].adminUserId).toBeNull();
+    expect(lines[0].meta).toMatchObject({ applied: 1, source: "SCHEDULE", runId: run.id });
+  });
+
+  it("does not touch another run's pending rows", async () => {
+    const { variant } = await seedProduct({ model: "X-203" });
+    const earlier = await db().priceWatchRun.create({ data: { status: "COMPLETED", trigger: "MANUAL" } });
+    await recordDifferences(db() as Db, earlier.id, new Map([["X-203", quote(9_000_000)]]) as never);
+    const scheduled = await db().priceWatchRun.create({ data: { status: "COMPLETED", trigger: "SCHEDULE" } });
+    await recordDifferences(db() as Db, scheduled.id, new Map([["X-203", quote(9_500_000)]]) as never);
+
+    const result = await applyRunPriceChanges(db() as Db, scheduled.id, SCHEDULED_PRICE_WATCH_ACTOR);
+
+    expect(result.applied).toBe(1);
+    expect((await db().variant.findUniqueOrThrow({ where: { id: variant.id } })).price).toBe(9_500_000);
+    const older = await db().priceChange.findFirstOrThrow({ where: { runId: earlier.id } });
+    expect(older.status).toBe("PENDING");
   });
 });
 

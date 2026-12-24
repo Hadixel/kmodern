@@ -5,19 +5,25 @@ import { normalizeLinkRef, resolveLinks } from "../content/links.js";
 import { detailDiscount, resolveProductDiscounts } from "../discounts/product-discounts.js";
 import { DATA_CLIENT } from "../prisma/data-client.token.js";
 import type { Prisma, PrismaClient } from "../prisma/index.js";
-import type {
-  FooterLink,
-  NavMenu,
-  NavNode,
-  NavPromo,
-  PostDetail,
-  PostListRead,
-  SitemapEntry,
-  SitemapRead,
-  StorefrontFooter,
-  TorobProductItem,
-  TorobProductsResponse,
+import {
+  TOROB_V3_PAGE_SIZE,
+  type FooterLink,
+  type NavMenu,
+  type NavNode,
+  type NavPromo,
+  type PostDetail,
+  type PostListRead,
+  type SitemapEntry,
+  type SitemapRead,
+  type StorefrontFooter,
+  type TorobProductItem,
+  type TorobProductsResponse,
+  type TorobV3Product,
+  type TorobV3ProductsDto,
+  type TorobV3ProductsResponse,
+  type TorobV3Sort,
 } from "./dto/storefront.dto.js";
+import { TorobV3BadRequestException } from "./exceptions/storefront.exception.js";
 
 type Db = PrismaClient;
 
@@ -292,21 +298,18 @@ export class StorefrontService {
     return { entries, complete: missing.length === 0, missing };
   }
 
-  /* ---------- the Torob product feed ---------- */
+  /* ---------- the Torob feeds ---------- */
 
   /**
-   * Paginated Torob product feed over published products and their variants.
+   * The Torob catalogue, mapped once for both feed versions.
    *
-   * Products are ordered newest first (`createdAt desc, id asc`), and each product's variants
-   * are ordered black-first so the first emitted variant matches the product page's default
-   * variant.
+   * The v2 feed and the Product API v3 endpoint answer from the same list, because they describe the
+   * same catalogue: published products, their variants black-first, one discounted price per
+   * variant, availability from stock minus reservations (or backorder), and absolute URLs. Every
+   * rule that decides one of those lives here; the two response builders below only reshape these
+   * entries into their own wire format.
    */
-  async torobProducts(
-    page: number,
-    limit: number,
-    baseUrl: string = DEFAULT_STORE_BASE_URL,
-  ): Promise<TorobProductsResponse> {
-    const normalizedBase = baseUrl.replace(/\/+$/, "");
+  private async torobCatalogue(normalizedBase: string): Promise<TorobCatalogueEntry[]> {
     const products = await this.db.product.findMany({
       where: { status: "PUBLISHED" },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -314,14 +317,23 @@ export class StorefrontService {
         id: true,
         slug: true,
         name: true,
+        brand: true,
+        model: true,
+        description: true,
         categoryId: true,
+        createdAt: true,
+        updatedAt: true,
         category: { select: { name: true } },
+        specValues: {
+          select: { value: true, specField: { select: { name: true } } },
+        },
         variants: {
           orderBy: [{ colorName: "asc" }, { price: "asc" }, { id: "asc" }],
           select: {
             id: true,
             colorName: true,
             colorCode: true,
+            sku: true,
             price: true,
             stock: true,
             reserved: true,
@@ -349,7 +361,7 @@ export class StorefrontService {
     });
     const winners = await resolveProductDiscounts(this.db, discountTargets);
 
-    const items: TorobProductItem[] = [];
+    const entries: TorobCatalogueEntry[] = [];
     for (const product of products) {
       const orderedVariants = sortBlackVariantFirst(
         product.variants.map((variant) => ({
@@ -360,30 +372,76 @@ export class StorefrontService {
       const variantPrices: Record<string, number> = {};
       for (const variant of orderedVariants) variantPrices[variant.id] = variant.price;
       const discount = detailDiscount(winners.get(product.id) ?? null, variantPrices);
-      const fallbackImage = orderedVariants.find((v) => v.images.length > 0)?.images[0] ?? null;
+      const fallbackImages = orderedVariants.flatMap((variant) => variant.images);
       const pageUrl = `${normalizedBase}/product/${product.slug}`;
+
+      const baseSpec: Record<string, string> = {};
+      if (product.brand.trim() !== "") baseSpec["برند"] = product.brand.trim();
+      if (product.model.trim() !== "") baseSpec["مدل"] = product.model.trim();
+      for (const specValue of product.specValues) {
+        const name = specValue.specField.name.trim();
+        if (name !== "") baseSpec[name] = specValue.value;
+      }
 
       for (const variant of orderedVariants) {
         const discounted = discount?.variantPrices[variant.id];
         const hasDiscount = typeof discounted === "number" && discounted < variant.price;
-        const rawImage = variant.images[0] ?? fallbackImage;
         const colorSuffix =
           orderedVariants.length > 1 && variant.colorName.trim() !== ""
             ? ` - رنگ ${variant.colorName}`
             : "";
+        const rawImages = variant.images.length > 0 ? variant.images : fallbackImages;
+        const spec = { ...baseSpec };
+        if (variant.colorName.trim() !== "") spec["رنگ"] = variant.colorName.trim();
 
-        items.push({
+        entries.push({
+          productId: product.id,
+          variantId: variant.id,
           title: `${product.name}${colorSuffix}`,
-          product_id: variant.id,
-          page_url: pageUrl,
+          productName: product.name,
+          brand: product.brand,
+          model: product.model,
+          description: product.description,
+          categoryName: product.category.name,
+          pageUrl,
           price: hasDiscount ? discounted : variant.price,
-          old_price: hasDiscount ? variant.price : null,
-          availability: variant.available ? "instock" : "outofstock",
-          image_url: rawImage ? toAbsoluteUrl(rawImage, normalizedBase) : null,
-          category_name: product.category.name,
+          oldPrice: hasDiscount ? variant.price : null,
+          available: variant.available,
+          imageUrls: rawImages.map((url) => toAbsoluteUrl(url, normalizedBase)),
+          spec,
+          createdAt: product.createdAt,
+          updatedAt: product.updatedAt,
         });
       }
     }
+    return entries;
+  }
+
+  /**
+   * Paginated Torob v2 product feed over published products and their variants.
+   *
+   * Products are ordered newest first (`createdAt desc, id asc`), and each product's variants
+   * are ordered black-first so the first emitted variant matches the product page's default
+   * variant.
+   */
+  async torobProducts(
+    page: number,
+    limit: number,
+    baseUrl: string = DEFAULT_STORE_BASE_URL,
+  ): Promise<TorobProductsResponse> {
+    const normalizedBase = baseUrl.replace(/\/+$/, "");
+    const entries = await this.torobCatalogue(normalizedBase);
+
+    const items: TorobProductItem[] = entries.map((entry) => ({
+      title: entry.title,
+      product_id: entry.variantId,
+      page_url: entry.pageUrl,
+      price: entry.price,
+      old_price: entry.oldPrice,
+      availability: entry.available ? "instock" : "outofstock",
+      image_url: entry.imageUrls[0] ?? null,
+      category_name: entry.categoryName,
+    }));
 
     const count = items.length;
     const offset = (page - 1) * limit;
@@ -396,6 +454,101 @@ export class StorefrontService {
       next: offset + results.length < count ? pageUrlFor(page + 1) : null,
       previous: page > 1 && count > 0 && offset - limit < count ? pageUrlFor(page - 1) : null,
       results,
+    };
+  }
+
+  /**
+   * Torob Product API v3: the same catalogue in Torob's current protocol.
+   *
+   * The request is one of four modes - by page URLs, by page uniques, a numbered page with a sort,
+   * or a cursor with `sort=product_id_desc`. The validation lives here rather than in the DTO
+   * because "exactly one mode" is a rule about the combination of fields, and the pipe only sees one
+   * field at a time. Page size is fixed at 100 by Torob's specification.
+   */
+  async torobV3Products(
+    body: TorobV3ProductsDto,
+    baseUrl: string = DEFAULT_STORE_BASE_URL,
+  ): Promise<TorobV3ProductsResponse> {
+    const normalizedBase = baseUrl.replace(/\/+$/, "");
+    const hasUrls = body.page_urls !== undefined;
+    const hasUniques = body.page_uniques !== undefined;
+    const hasListField =
+      body.page !== undefined || body.sort !== undefined || body.cursor !== undefined;
+
+    if (hasUrls && (hasUniques || hasListField)) {
+      throw new TorobV3BadRequestException("page_urls cannot be combined with other parameters");
+    }
+    if (hasUniques && hasListField) {
+      throw new TorobV3BadRequestException("page_uniques cannot be combined with other parameters");
+    }
+    if (!hasUrls && !hasUniques) {
+      if (body.sort === undefined) {
+        throw new TorobV3BadRequestException("sort parameter is not provided");
+      }
+      if (body.cursor !== undefined) {
+        if (body.page !== undefined) {
+          throw new TorobV3BadRequestException("page and cursor cannot be sent together");
+        }
+        if (body.sort !== "product_id_desc") {
+          throw new TorobV3BadRequestException("cursor pagination requires sort=product_id_desc");
+        }
+      } else if (body.page === undefined && body.sort !== "product_id_desc") {
+        // Cursor pagination's first request omits both `page` and `cursor` and names only
+        // `sort: "product_id_desc"`; every other sort without a page has no meaning.
+        throw new TorobV3BadRequestException("page parameter is not provided");
+      }
+    }
+    const entries = await this.torobCatalogue(normalizedBase);
+
+    if (body.page_urls !== undefined) {
+      const wanted = new Set(body.page_urls.map(normalizeUrl));
+      const products = entries
+        .filter((entry) => wanted.has(normalizeUrl(entry.pageUrl)))
+        .map(toTorobV3Product);
+      return singlePageResponse(products);
+    }
+    if (body.page_uniques !== undefined) {
+      const byUnique = new Map(entries.map((entry) => [entry.variantId, entry]));
+      const products = body.page_uniques
+        .map((unique) => byUnique.get(unique))
+        .filter((entry): entry is TorobCatalogueEntry => entry !== undefined)
+        .map(toTorobV3Product);
+      return singlePageResponse(products);
+    }
+
+    const sorted = sortTorobCatalogue(entries, body.sort as TorobV3Sort);
+
+    if (body.page === undefined) {
+      // Cursor pagination: the first request has no cursor, and later requests compare the last
+      // returned `page_unique` as an opaque descending cursor.
+      const cursor = body.cursor;
+      const eligible =
+        cursor === undefined ? sorted : sorted.filter((entry) => entry.variantId < cursor);
+      const pageEntries = eligible.slice(0, TOROB_V3_PAGE_SIZE);
+      return {
+        api_version: "torob_api_v3",
+        current_page: null,
+        total: sorted.length,
+        max_pages: null,
+        next_cursor:
+          eligible.length > TOROB_V3_PAGE_SIZE
+            ? pageEntries[pageEntries.length - 1].variantId
+            : null,
+        products: pageEntries.map(toTorobV3Product),
+      };
+    }
+
+    const page = body.page as number;
+    const total = sorted.length;
+    const maxPages = Math.max(1, Math.ceil(total / TOROB_V3_PAGE_SIZE));
+    const offset = (page - 1) * TOROB_V3_PAGE_SIZE;
+    return {
+      api_version: "torob_api_v3",
+      current_page: page,
+      total,
+      max_pages: maxPages,
+      next_cursor: null,
+      products: sorted.slice(offset, offset + TOROB_V3_PAGE_SIZE).map(toTorobV3Product),
     };
   }
 
@@ -512,6 +665,86 @@ function entry(
   priority: number,
 ): SitemapEntry {
   return { path, lastModified: updatedAt?.toISOString() ?? null, changeFrequency, priority };
+}
+
+/** One variant in the shared Torob catalogue, before either feed reshapes it. */
+interface TorobCatalogueEntry {
+  productId: string;
+  variantId: string;
+  title: string;
+  productName: string;
+  brand: string;
+  model: string;
+  description: string | null;
+  categoryName: string;
+  pageUrl: string;
+  price: number;
+  oldPrice: number | null;
+  available: boolean;
+  imageUrls: string[];
+  spec: Record<string, string>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+function normalizeUrl(url: string): string {
+  return url.trim().replace(/\/+$/, "");
+}
+
+function clip(value: string, max: number): string {
+  return value.length <= max ? value : value.slice(0, max);
+}
+
+/** Reshape one catalogue entry into Torob Product API v3's product schema. */
+function toTorobV3Product(entry: TorobCatalogueEntry): TorobV3Product {
+  const subtitle = `${entry.brand} ${entry.model}`.trim();
+  const shortDescription = entry.description?.trim() ?? "";
+  return {
+    page_unique: clip(entry.variantId, 200),
+    page_url: clip(entry.pageUrl, 1500),
+    product_group_id: clip(entry.productId, 200),
+    title: clip(entry.title, 500),
+    subtitle: subtitle === "" ? null : clip(subtitle, 500),
+    current_price: entry.available ? Math.round(entry.price) : 0,
+    old_price: entry.available && entry.oldPrice !== null ? Math.round(entry.oldPrice) : null,
+    availability: entry.available,
+    category_name: clip(entry.categoryName, 200),
+    image_links: entry.imageUrls.map((url) => clip(url, 1000)),
+    spec: entry.spec,
+    short_desc: shortDescription === "" ? null : clip(shortDescription, 500),
+    date_added: entry.createdAt.toISOString(),
+    date_updated: entry.updatedAt.toISOString(),
+  };
+}
+
+function singlePageResponse(products: TorobV3Product[]): TorobV3ProductsResponse {
+  return {
+    api_version: "torob_api_v3",
+    current_page: 1,
+    total: products.length,
+    max_pages: 1,
+    next_cursor: null,
+    products,
+  };
+}
+
+/**
+ * Order the catalogue for a v3 list request.
+ *
+ * `date_added_desc` is the catalogue's own order (products newest first, variants black-first).
+ * `product_id_desc` orders by `page_unique` descending, which is a stable unique key and therefore
+ * what cursor pagination can compare against; the cursor is the last returned `page_unique`.
+ */
+function sortTorobCatalogue(entries: TorobCatalogueEntry[], sort: TorobV3Sort): TorobCatalogueEntry[] {
+  if (sort === "date_updated_desc") {
+    return [...entries].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  }
+  if (sort === "product_id_desc") {
+    return [...entries].sort((a, b) =>
+      a.variantId === b.variantId ? 0 : a.variantId < b.variantId ? 1 : -1,
+    );
+  }
+  return entries;
 }
 
 /** Resolve a relative asset path against `baseUrl`, leaving external absolute URLs unchanged. */

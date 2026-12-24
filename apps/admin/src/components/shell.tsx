@@ -125,6 +125,7 @@ export function Sidebar({
               ? [
                   { href: "/scraper", label: "اسکرپر کاتالوگ" },
                   { href: "/price-watch", label: "نظارت قیمت" },
+                  { href: "/torob", label: "ترب" },
                 ]
               : []),
           ]}
@@ -168,6 +169,8 @@ export function Topbar({
     ["/categories", "دسته‌بندی‌ها"],
     ["/collections", "مجموعه‌ها"],
     ["/scraper", "اسکرپر کاتالوگ"],
+    ["/price-watch", "نظارت قیمت"],
+    ["/torob", "ترب"],
     ["/inventory", "موجودی"],
     ["/customers", "مشتریان"],
     ["/pages", "صفحات"],

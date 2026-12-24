@@ -39,7 +39,7 @@ unassigned. Reproduced here for a reader who should not have to open the script:
 |---|---|
 | Support (pure, owned by no feature) | `common` |
 | Infrastructure (module + port/adapter, no controller) | `config`, `prisma`, `payments`, `shipping`, `sms`, `storage` |
-| Feature (module + controller(s) + service(s)) | `audit`, `auth`, `catalogue`, `categories`, `checkout`, `collections`, `content`, `customers`, `dashboard`, `discounts`, `health`, `inventory`, `media`, `nav`, `orders`, `pages`, `posts`, `price-watch`, `products`, `scraper`, `settings`, `shopper`, `stock-levels`, `storefront` |
+| Feature (module + controller(s) + service(s)) | `audit`, `auth`, `catalogue`, `categories`, `checkout`, `collections`, `content`, `customers`, `dashboard`, `discounts`, `health`, `inventory`, `media`, `nav`, `orders`, `pages`, `posts`, `price-watch`, `products`, `scraper`, `settings`, `shopper`, `stock-levels`, `storefront`, `torob` |
 | Generated (the ORM's output) | `generated` |
 
 The `src` root itself holds two files: `main.ts` (the process entry) and `app.module.ts` (the

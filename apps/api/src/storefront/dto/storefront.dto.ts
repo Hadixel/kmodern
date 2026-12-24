@@ -1,5 +1,18 @@
 import { Type } from "class-transformer";
-import { IsInt, IsOptional, Matches, Max, Min } from "class-validator";
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from "class-validator";
 import { BLOG_PAGE_SIZE } from "@kmodern/contracts";
 
 /**
@@ -198,4 +211,97 @@ export interface TorobProductsResponse {
   next: string | null;
   previous: string | null;
   results: TorobProductItem[];
+}
+
+/* ---------- the Torob Product API v3 ---------- */
+
+/** Torob fixes the page size of v3 at 100, in both page and cursor pagination. */
+export const TOROB_V3_PAGE_SIZE = 100;
+
+/** The sorting methods Torob v3 documents, and the only three the gateway accepts. */
+export const TOROB_V3_SORTS = ["date_added_desc", "date_updated_desc", "product_id_desc"] as const;
+export type TorobV3Sort = (typeof TOROB_V3_SORTS)[number];
+
+/**
+ * The storefront origin the gateway should emit URLs for.
+ *
+ * A query parameter rather than a field on the Torob body: the body is Torob's protocol and
+ * `forbidNonWhitelisted` refuses anything else on it, while this is the storefront telling the
+ * gateway which public host it was reached on.
+ */
+export class TorobV3QueryDto {
+  @IsOptional()
+  @IsString({ message: "baseUrl must be a string" })
+  @MaxLength(300, { message: "baseUrl is too long" })
+  @Matches(/^https?:\/\/[^\s]+$/i, { message: "baseUrl must be an http or https URL" })
+  baseUrl?: string;
+}
+
+/**
+ * One request body of Torob's Product API v3.
+ *
+ * Torob sends exactly one of four shapes: `page_urls`, `page_uniques`, `page` + `sort`, or `cursor` +
+ * `sort`. The class pins the types and bounds of each field; the service decides which combination
+ * is a valid request, because "exactly one mode" is a sentence about several fields at once. The
+ * messages are English because they are returned verbatim in Torob's `{ "error": "..." }` envelope.
+ */
+export class TorobV3ProductsDto {
+  @IsOptional()
+  @IsArray({ message: "page_urls must be an array of URLs" })
+  @ArrayMinSize(1, { message: "page_urls must contain at least one URL" })
+  @ArrayMaxSize(1000, { message: "page_urls contains too many URLs" })
+  @IsString({ each: true, message: "page_urls must contain only strings" })
+  @MaxLength(1500, { each: true, message: "each page_url must be at most 1500 characters" })
+  page_urls?: string[];
+
+  @IsOptional()
+  @IsArray({ message: "page_uniques must be an array of identifiers" })
+  @ArrayMinSize(1, { message: "page_uniques must contain at least one identifier" })
+  @ArrayMaxSize(1000, { message: "page_uniques contains too many identifiers" })
+  @IsString({ each: true, message: "page_uniques must contain only strings" })
+  @MaxLength(200, { each: true, message: "each page_unique must be at most 200 characters" })
+  page_uniques?: string[];
+
+  @IsOptional()
+  @IsInt({ message: "page must be an integer" })
+  @Min(1, { message: "page must be at least 1" })
+  page?: number;
+
+  @IsOptional()
+  @IsIn(TOROB_V3_SORTS, {
+    message: "sort must be one of date_added_desc, date_updated_desc or product_id_desc",
+  })
+  sort?: TorobV3Sort;
+
+  @IsOptional()
+  @IsString({ message: "cursor must be a string" })
+  @MinLength(1, { message: "cursor must not be empty" })
+  @MaxLength(200, { message: "cursor must be at most 200 characters" })
+  cursor?: string;
+}
+
+export interface TorobV3Product {
+  page_unique: string;
+  page_url: string;
+  product_group_id: string;
+  title: string;
+  subtitle: string | null;
+  current_price: number;
+  old_price: number | null;
+  availability: boolean;
+  category_name: string;
+  image_links: string[];
+  spec: Record<string, string>;
+  short_desc: string | null;
+  date_added: string;
+  date_updated: string;
+}
+
+export interface TorobV3ProductsResponse {
+  api_version: "torob_api_v3";
+  current_page: number | null;
+  total: number;
+  max_pages: number | null;
+  next_cursor: string | null;
+  products: TorobV3Product[];
 }

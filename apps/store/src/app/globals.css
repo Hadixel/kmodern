@@ -50,8 +50,10 @@
   }
 
   @media (max-width: 1023px) {
-    /* Keep the last line of every page reachable above the fixed bottom nav. */
-    body {
+    /* The footer, not the body, owns the reserved bottom footprint: its ink surface extends
+       behind the floating navigation to the viewport edge, so light pages do not get a dark
+       strip over their content and dark page endings do not show a white sliver. */
+    body > footer {
       padding-bottom: var(--mobile-bottom-nav-height);
     }
   }
@@ -742,21 +744,6 @@
     bottom: max(0.75rem, env(safe-area-inset-bottom));
     z-index: 40;
   }
-  /* Ink ledge under the floating capsule: it spans exactly the footprint the
-     page reserves for the navigation, so a dark page ends in ink rather than
-     a white sliver behind or beneath the bezel. Negative layer keeps it under
-     the capsule's own paint, while the capsule's stacking context still puts
-     the ledge above page content. */
-  .mobile-bottom-nav::before {
-    content: "";
-    position: fixed;
-    inset-inline: 0;
-    inset-block-end: 0;
-    height: var(--mobile-bottom-nav-height);
-    background: var(--color-ink);
-    pointer-events: none;
-    z-index: -1;
-  }
   .mobile-purchase-bar {
     display: block;
     position: fixed;
@@ -764,14 +751,14 @@
     bottom: var(--mobile-bottom-nav-height);
     z-index: 30;
   }
-  body:has(.mobile-purchase-bar),
-  body:has(.checkout-mobile-surface) {
+  body:has(.mobile-purchase-bar) > footer,
+  body:has(.checkout-mobile-surface) > footer {
     padding-bottom: calc(var(--mobile-bottom-nav-height) + 5.5rem);
   }
 }
 
 @media (max-width: 1023px) {
-  body:has(.product-mobile-bar) {
+  body:has(.product-mobile-bar) > footer {
     padding-bottom: calc(var(--mobile-bottom-nav-height) + 7.5rem + env(safe-area-inset-bottom));
   }
 }
