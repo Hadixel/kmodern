@@ -109,4 +109,20 @@ describe("the Storefront footer", () => {
     expect(markup).toContain('href="/about"');
     expect(markup).toContain('href="/account"');
   });
+
+  it("embeds the eNAMAD trust seal with the official snippet untouched", async () => {
+    const markup = renderToStaticMarkup(await SiteFooter());
+    const seal = markup.match(/<a\b[^>]*trustseal\.enamad\.ir[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+
+    expect(seal).toContain('href="https://trustseal.enamad.ir/?id=537962&amp;Code=vu8jzDfLS21NM43Aayxr1AtOYnx49DlS"');
+    expect(seal).toMatch(/\breferrerpolicy="origin"/i);
+    expect(seal).toContain('target="_blank"');
+    expect(seal).not.toContain("noreferrer");
+    expect(seal).toMatch(
+      /<img\b[^>]*\bsrc="https:\/\/trustseal\.enamad\.ir\/logo\.aspx\?id=537962&amp;Code=vu8jzDfLS21NM43Aayxr1AtOYnx49DlS"/,
+    );
+    expect(seal).toMatch(/<img\b[^>]*\breferrerpolicy="origin"/i);
+    expect(seal).toMatch(/<img\b[^>]*\balt=""/);
+    expect(seal).toMatch(/<img\b[^>]*\bstyle="cursor:pointer"/);
+  });
 });

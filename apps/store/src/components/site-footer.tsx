@@ -63,7 +63,7 @@ export async function SiteFooter() {
   return (
     <footer className="mt-16 w-full border-t-2 border-flame-600 bg-ink text-white">
       <div className="mx-auto max-w-[1600px] px-4 py-5 sm:py-6">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_10.5rem] lg:gap-8">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
           {/* Identity + directory columns */}
           <div className="grid gap-5 sm:grid-cols-[1.25fr_1fr_1fr] sm:gap-0">
             <div className="sm:pe-5">
@@ -157,7 +157,7 @@ export async function SiteFooter() {
           </div>
 
           {/* Trust rail + copyright */}
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-[11px] text-white/65 lg:flex-col lg:items-stretch lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-t border-white/10 pt-4 text-[11px] text-white/65 lg:flex-col lg:items-stretch lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 lg:flex-col lg:items-start lg:gap-2">
               {[
                 { icon: TruckIcon, label: "ارسال سراسری" },
@@ -170,9 +170,30 @@ export async function SiteFooter() {
                 </li>
               ))}
             </ul>
-            <div className="lg:mt-auto lg:border-t lg:border-white/10 lg:pt-3">
-              <p>© {toFaDigits(jalaliYear())} {storeName}</p>
-              <p className="text-white/45">تمام حقوق برای فروشگاه محفوظ است</p>
+            <div className="flex w-full items-end justify-between gap-4 lg:mt-auto lg:border-t lg:border-white/10 lg:pt-3">
+              <div className="min-w-0">
+                <p>© {toFaDigits(jalaliYear())} {storeName}</p>
+                <p className="text-white/45">تمام حقوق برای فروشگاه محفوظ است</p>
+              </div>
+              {/* eNAMAD requires the logo on the home page; the shared footer renders there too.
+                  The link and image are the official embed snippet and must stay unedited: both the
+                  link and the image use referrerpolicy so trustseal.enamad.ir can verify this domain. */}
+              <div className="shrink-0 rounded-lg bg-white p-1 shadow-sm">
+                <a
+                  referrerPolicy="origin"
+                  target="_blank"
+                  href="https://trustseal.enamad.ir/?id=537962&Code=vu8jzDfLS21NM43Aayxr1AtOYnx49DlS"
+                  aria-label="نماد اعتماد الکترونیکی"
+                >
+                  <img
+                    referrerPolicy="origin"
+                    src="https://trustseal.enamad.ir/logo.aspx?id=537962&Code=vu8jzDfLS21NM43Aayxr1AtOYnx49DlS"
+                    alt=""
+                    className="block h-14 w-auto"
+                    style={{ cursor: "pointer" }}
+                  />
+                </a>
+              </div>
             </div>
           </div>
         </div>

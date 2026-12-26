@@ -40,7 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <ScrollToTop />
           <CartProvider>
             <SiteHeader />
-            <main className="flex-1">{children}</main>
+            <main className="store-main flex-1">{children}</main>
             <SiteFooter />
           </CartProvider>
         </Providers>

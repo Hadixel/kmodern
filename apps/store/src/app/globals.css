@@ -50,11 +50,24 @@
   }
 
   @media (max-width: 1023px) {
-    /* The footer, not the body, owns the reserved bottom footprint: its ink surface extends
-       behind the floating navigation to the viewport edge, so light pages do not get a dark
-       strip over their content and dark page endings do not show a white sliver. */
-    body > footer {
+    /* Reserve the navigation footprint below the page so the last content
+       clears the floating capsule. Nothing is painted behind the capsule:
+       the page surface shows through around it. */
+    body {
       padding-bottom: var(--mobile-bottom-nav-height);
+    }
+  }
+
+  /* The page's main surface fills the first viewport. The footer starts below
+     the fold on short pages, so it is reached by scrolling rather than
+     showing under the content before the shopper has scrolled. */
+  .store-main {
+    min-height: calc(100svh - 5.3125rem);
+  }
+
+  @media (min-width: 1024px) {
+    .store-main {
+      min-height: calc(100svh - var(--store-header-offset));
     }
   }
 
@@ -751,14 +764,14 @@
     bottom: var(--mobile-bottom-nav-height);
     z-index: 30;
   }
-  body:has(.mobile-purchase-bar) > footer,
-  body:has(.checkout-mobile-surface) > footer {
+  body:has(.mobile-purchase-bar),
+  body:has(.checkout-mobile-surface) {
     padding-bottom: calc(var(--mobile-bottom-nav-height) + 5.5rem);
   }
 }
 
 @media (max-width: 1023px) {
-  body:has(.product-mobile-bar) > footer {
+  body:has(.product-mobile-bar) {
     padding-bottom: calc(var(--mobile-bottom-nav-height) + 7.5rem + env(safe-area-inset-bottom));
   }
 }

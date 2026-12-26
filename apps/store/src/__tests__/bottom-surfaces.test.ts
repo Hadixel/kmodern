@@ -59,19 +59,19 @@ function declaration(
 }
 
 describe("phone bottom surfaces", () => {
-  it("floats the navigation capsule without a full-width ink backdrop", () => {
+  it("floats the navigation capsule with nothing painted behind it", () => {
     const navigation = rule(".mobile-bottom-nav", true);
 
     // The capsule floats clear of the home indicator.
     expect(declaration(navigation, "position")).toBe("fixed");
     expect(declaration(navigation, "bottom")).toContain("env(safe-area-inset-bottom)");
 
-    // No fixed backdrop paints an ink strip over light page content. The footer
-    // owns the reserved footprint instead, so its own surface is what sits
-    // behind the capsule at the end of a page.
+    // No fixed backdrop or dark ledge paints anything behind the capsule.
     expect(rule(".mobile-bottom-nav::before", true)).toBeUndefined();
+    const body = rule("body", true);
+    expect(declaration(body, "padding-bottom")).toBe(FOOTPRINT);
     const footer = rule("body > footer", true);
-    expect(declaration(footer, "padding-bottom")).toBe(FOOTPRINT);
+    expect(declaration(footer, "padding-bottom")).toBeUndefined();
   });
 
   it("keeps the purchase bar over the page but beneath the navigation layer", () => {
@@ -93,7 +93,7 @@ describe("phone bottom surfaces", () => {
   });
 
   it("reserves scroll space so the last product details clear the purchase bar", () => {
-    const productPage = rule("body:has(.product-mobile-bar) > footer", true);
+    const productPage = rule("body:has(.product-mobile-bar)", true);
     const padding = declaration(productPage, "padding-bottom") ?? "";
 
     // The reservation is the navigation footprint plus room for the purchase bar and the home

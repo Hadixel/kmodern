@@ -34,10 +34,10 @@ function tone(active: boolean): string {
 /*
  * The phone navigation, drawn as a floating capsule rather than a full-width
  * bar: the same five destinations a shopper moves between, held a little off
- * the screen edges. There is no full-width backdrop: the footer reserves the
- * bottom footprint and extends its own surface behind the capsule at the end
- * of a page, so light content stays light behind the bezel. The logo stays in
- * the header above and scrolls away with the page; only this rail is fixed.
+ * the screen edges. Nothing is painted behind it: the page reserves the bottom
+ * footprint and the page surface shows through around the capsule, so the
+ * bezel never sits on a full-width backdrop. The logo stays in the header
+ * above and scrolls away with the page; only this rail is fixed.
  */
 export function MobileBottomNav({
   tree,

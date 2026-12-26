@@ -84,8 +84,13 @@ const nextConfig: NextConfig = {
       source: "/:path*",
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
-        { key: "X-Frame-Options", value: "SAMEORIGIN" },
-        { key: "Content-Security-Policy", value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
+        // eNAMAD embeds the storefront in an iframe on its trust-seal certificate page. Keep the
+        // rest of the web from framing us, but name trustseal.enamad.ir as an allowed ancestor;
+        // no X-Frame-Options here because it cannot express an allow-list and would conflict.
+        {
+          key: "Content-Security-Policy",
+          value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://trustseal.enamad.ir",
+        },
       ],
     }];
   },
